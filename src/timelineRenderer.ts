@@ -33,6 +33,7 @@ import {
 import { resolveTimelineData } from './charts/timelineDataResolver';
 import { createTimelineTooltip } from './charts/timelineTooltip';
 import { renderTimelineD3Chart } from './charts/timelineD3Renderer';
+import { getD3 } from './charts/plotInstance';
 
 export {
   parseEventDate,
@@ -88,16 +89,6 @@ function ensureIsShownPolyfill() {
   }
 }
 ensureIsShownPolyfill();
-
-let _d3: typeof import('d3') | null = null;
-
-function getD3(): typeof import('d3') {
-  if (!_d3) {
-    const loaded = require('d3') as (typeof import('d3') & { default?: typeof import('d3') });
-    _d3 = loaded.default ?? loaded;
-  }
-  return _d3;
-}
 
 export async function renderTimelineBlockAsync(
   code: string,
@@ -215,8 +206,8 @@ export async function renderTimelineBlockAsync(
 
   const tooltipCtrl = createTimelineTooltip(wrapper, app, ctx);
 
+  const d3 = await getD3();
   function renderChart() {
-    const d3 = getD3();
     renderTimelineD3Chart(
       svg,
       wrapper,
@@ -242,6 +233,6 @@ export function renderTimelineBlock(
   container: HTMLElement,
   ctx?: MarkdownPostProcessorContext,
   app?: App
-): void {
-  void renderTimelineBlockAsync(code, container, ctx, app);
+): Promise<void> {
+  return renderTimelineBlockAsync(code, container, ctx, app);
 }

@@ -28,12 +28,10 @@ export async function resolveTimelineData(
   }
 
   let obsidianModule: unknown = null;
-  if (typeof require === 'function') {
-    try {
-      obsidianModule = require('obsidian');
-    } catch {
-      /* ignore */
-    }
+  try {
+    obsidianModule = await import('obsidian');
+  } catch {
+    // Use the browser fetch fallback when Obsidian is unavailable.
   }
 
   const customFetch = createCustomFetch(app, obsidianModule, ctx?.sourcePath || '');

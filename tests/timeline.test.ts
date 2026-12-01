@@ -545,7 +545,7 @@ void test('renderTimelineBlock renders timeline SVG, event groups, top & bottom 
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -600,7 +600,7 @@ void test('renderTimelineBlock handles multiple categories with radio buttons an
     activeCategory: 'type',
   };
 
-  renderTimelineBlock(JSON.stringify(data), container);
+  await renderTimelineBlock(JSON.stringify(data), container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -663,7 +663,7 @@ void test('renderTimelineBlock displays "Today" indicator line for dynamic Date.
   const container = dom.window.document.getElementById('container') as HTMLElement;
 
   const code = `{start:"2022-01-01",end:Date.now(),title:Current Project,type:work}`;
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -693,7 +693,7 @@ void test('renderTimelineBlock displays error block on invalid data', async () =
 
   const container = dom.window.document.getElementById('container') as HTMLElement;
 
-  renderTimelineBlock('invalid json {{{', container);
+  await renderTimelineBlock('invalid json {{{', container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -752,7 +752,7 @@ void test('renderTimelineBlock tooltips update on mouse events, parse wikilinks,
     },
   ]);
 
-  renderTimelineBlock(code, container, {
+  await renderTimelineBlock(code, container, {
     sourcePath: 'index.md',
     docId: "",
     frontmatter: undefined,
@@ -845,7 +845,7 @@ void test('renderTimelineBlock tooltip positions correctly with scroll and viewp
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -916,7 +916,7 @@ void test('renderTimelineBlock scales axis ticks on zoom-out (k < 1.0)', async (
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -961,7 +961,7 @@ void test('renderTimelineBlock displays needle cursor indicator on mousemove and
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -1026,7 +1026,7 @@ void test('renderTimelineBlock applies refined styling attributes to event label
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -1099,7 +1099,7 @@ void test('renderTimelineBlock collection node and collapsed badge tooltips disp
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;

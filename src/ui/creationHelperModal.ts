@@ -11,11 +11,32 @@ interface HelperModalModule {
 	default?: unknown;
 }
 
+let svelteRuntimePromise: Promise<SvelteRuntime> | null = null;
+function getSvelteRuntime(): Promise<SvelteRuntime> {
+	if (!svelteRuntimePromise) {
+		svelteRuntimePromise = import('svelte').then((runtime) => runtime);
+	}
+	return svelteRuntimePromise;
+}
+
+let helperModalPromise: Promise<unknown> | null = null;
+function getHelperModal(): Promise<unknown> {
+	if (!helperModalPromise) {
+		helperModalPromise = import('./HelperModal.svelte').then((loaded) => {
+			const module = loaded as HelperModalModule;
+			return module.default ?? loaded;
+		});
+	}
+	return helperModalPromise;
+}
+
 export class CreationHelperModal extends Modal {
 	view: MarkdownView;
 	settings: ChartPluginSettings;
 	renderer: Renderer;
 	component: unknown = null;
+	private openGeneration = 0;
+	private svelteRuntime: SvelteRuntime | null = null;
 
 	constructor(app: App, view: MarkdownView, settings: ChartPluginSettings, renderer: Renderer) {
 		super(app);
@@ -24,30 +45,40 @@ export class CreationHelperModal extends Modal {
 		this.renderer = renderer;
 	}
 
-	onOpen() {
+	async onOpen() {
+		const openGeneration = ++this.openGeneration;
 		const { contentEl, view, renderer} = this;
 		contentEl.empty();
-		const svelte = require("svelte") as SvelteRuntime;
-		const loadedModal = require('./HelperModal.svelte') as unknown;
-		const HelperModal = typeof loadedModal === 'object' && loadedModal !== null && 'default' in loadedModal
-			? (loadedModal as HelperModalModule).default
-			: loadedModal;
-		this.component = svelte.mount(HelperModal, {
-			target: contentEl,
-			props: {
-				editor: view.editor,
-				renderer,
-				onclose: () => this.close()
+		try {
+			const [svelte, HelperModal] = await Promise.all([
+				getSvelteRuntime(),
+				getHelperModal(),
+			]);
+			if (openGeneration !== this.openGeneration) return;
+			this.svelteRuntime = svelte;
+			this.component = svelte.mount(HelperModal, {
+				target: contentEl,
+				props: {
+					editor: view.editor,
+					renderer,
+					onclose: () => this.close()
+				}
+			});
+		} catch (error) {
+			console.error('Failed to load the chart creation helper', error);
+			if (openGeneration === this.openGeneration) {
+				contentEl.setText('Unable to load the chart creation helper.');
 			}
-		});
+		}
 	}
 
 	onClose() {
-		if (this.component) {
-			const svelte = require("svelte") as SvelteRuntime;
-			svelte.unmount(this.component);
+		this.openGeneration++;
+		if (this.component && this.svelteRuntime) {
+			this.svelteRuntime.unmount(this.component);
 			this.component = null;
 		}
+		this.svelteRuntime = null;
 		const { contentEl } = this;
 		contentEl.empty();
 	}

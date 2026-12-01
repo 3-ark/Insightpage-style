@@ -147,12 +147,10 @@ export class ChartRenderChild extends MarkdownRenderChild {
 
       if (isExternalData) {
         let obsidianModule: unknown = null;
-        if (typeof require === 'function') {
-          try {
-            obsidianModule = require('obsidian');
-          } catch {
-            /* ignore */
-          }
+        try {
+          obsidianModule = await import('obsidian');
+        } catch {
+          // Use the browser fetch fallback when Obsidian is unavailable.
         }
 
         const app = this.renderer.plugin.app;
@@ -327,7 +325,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
 
         let tableData;
         try {
-          tableData = generateTableData(
+          tableData = await generateTableData(
             tableString,
             toLayout(this.data.layout),
             toStringArray(this.data.select)

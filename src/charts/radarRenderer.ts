@@ -14,7 +14,7 @@ export interface RadarChartConfig {
 
 type PolarArcDatum = Record<string, never>;
 
-export function renderRadarChart(
+export async function renderRadarChart(
   yaml: RadarChartConfig,
   dataPoints: ChartDataPoint[],
   labels: unknown[],
@@ -23,7 +23,7 @@ export function renderRadarChart(
   gridColor: string,
   textColor: string,
   widthStr: string,
-  getD3: () => typeof import('d3')
+  getD3: () => Promise<typeof import('d3')>
 ) {
   const type = String(yaml.type ?? 'bar').trim().toLowerCase();
   const container = createDiv({ cls: 'chart-relative-container' });
@@ -69,7 +69,7 @@ export function renderRadarChart(
   maxYVal = Math.max(maxYVal, 1);
   const effectiveMaxY = maxYVal === minYVal ? minYVal + 1 : maxYVal;
 
-  const d3Inst = getD3();
+  const d3Inst = await getD3();
   const rScale = d3Inst.scaleLinear().domain([minYVal, effectiveMaxY]).range([0, maxRadius]);
 
   const svg = activeDocument.createElementNS(svgNs, 'svg');

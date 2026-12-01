@@ -79,7 +79,7 @@ export default class Renderer {
 
         // 3. Prepared plot options from datasetPrep
         if (dataObj.plotOptions && typeof dataObj.plotOptions === 'object') {
-          const plotEl = getPlot().plot(dataObj.plotOptions);
+          const plotEl = (await getPlot()).plot(dataObj.plotOptions);
           if (typeof dataObj.width === 'string') {
             plotEl.classList.add('chart-centered');
             plotEl.style.width = dataObj.width;
@@ -90,7 +90,7 @@ export default class Renderer {
 
         // 4. Raw Plot options directly passed
         if (Array.isArray(dataObj.marks)) {
-          const plotEl = getPlot().plot(dataObj);
+          const plotEl = (await getPlot()).plot(dataObj);
           el.appendChild(plotEl);
           return plotEl;
         }

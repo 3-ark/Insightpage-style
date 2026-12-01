@@ -17,7 +17,7 @@ export interface PieChartConfig {
   legend?: boolean;
 }
 
-export function renderPieChart(
+export async function renderPieChart(
   yaml: PieChartConfig,
   dataPoints: ChartDataPoint[],
   labels: unknown[],
@@ -25,7 +25,7 @@ export function renderPieChart(
   gridColor: string,
   textColor: string,
   widthStr: string,
-  getD3: () => typeof import('d3')
+  getD3: () => Promise<typeof import('d3')>
 ) {
   const type = String(yaml.type ?? 'bar').trim().toLowerCase();
   const container = createDiv({ cls: 'chart-relative-container' });
@@ -64,7 +64,7 @@ export function renderPieChart(
         seriesIndex: 0,
       }));
 
-  const d3Inst = getD3();
+  const d3Inst = await getD3();
   const pie = d3Inst.pie<ChartDataPoint>()
     .value((d) => Math.max(0, d.y))
     .sort(null);

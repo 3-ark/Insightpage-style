@@ -1,12 +1,11 @@
-import chroma from 'chroma-js';
+import type chroma from 'chroma-js';
 
-let _chroma: typeof chroma | null = null;
-function getChroma(): typeof chroma {
-  if (!_chroma) {
-    const loaded = require('chroma-js') as typeof chroma & { default?: typeof chroma };
-    _chroma = loaded.default ?? loaded;
+let chromaPromise: Promise<typeof chroma> | null = null;
+function getChroma(): Promise<typeof chroma> {
+  if (!chromaPromise) {
+    chromaPromise = import('chroma-js').then((loaded) => loaded.default ?? loaded);
   }
-  return _chroma;
+  return chromaPromise;
 }
 
 // Performance optimization: Cache chroma color alpha conversions in an O(1) Map
@@ -14,14 +13,15 @@ function getChroma(): typeof chroma {
 // on repeated chart renderings and theme updates.
 const innerColorCache = new Map<string, string>();
 
-export function generateInnerColors(colors: string[], alpha = 0.25) {
+export async function generateInnerColors(colors: string[], alpha = 0.25): Promise<string[]> {
     if (typeof alpha !== 'number') throw new TypeError('Provided alpha value is not a number');
+    const chromaModule = await getChroma();
     return colors.map((color: string) => {
         const trimmed = color.trim();
         const cacheKey = `${trimmed}_${alpha}`;
         let cached = innerColorCache.get(cacheKey);
         if (!cached) {
-            cached = getChroma()(trimmed).alpha(alpha).hex();
+            cached = chromaModule(trimmed).alpha(alpha).hex();
             if (cached) innerColorCache.set(cacheKey, cached);
         }
         return cached ?? trimmed;

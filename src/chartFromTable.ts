@@ -8,16 +8,22 @@ interface MarkdownTableExtractor {
 }
 
 let _Extractor: MarkdownTableExtractor | null = null;
-function getExtractor(): MarkdownTableExtractor {
+let extractorPromise: Promise<MarkdownTableExtractor> | null = null;
+function getExtractor(): Promise<MarkdownTableExtractor> {
     if (!_Extractor) {
-        const loaded = require('markdown-tables-to-json') as { Extractor: MarkdownTableExtractor };
-        _Extractor = loaded.Extractor;
+        if (!extractorPromise) {
+            extractorPromise = import('markdown-tables-to-json').then((loaded) => {
+                _Extractor = loaded.Extractor;
+                return _Extractor;
+            });
+        }
+        return extractorPromise;
     }
-    return _Extractor;
+    return Promise.resolve(_Extractor);
 }
 
-export function chartFromTable(editor: Editor, layout: 'columns' | 'rows'): void {
-    const {labels, dataFields} = generateTableData(editor.getSelection(), layout);
+export async function chartFromTable(editor: Editor, layout: 'columns' | 'rows'): Promise<void> {
+    const {labels, dataFields} = await generateTableData(editor.getSelection(), layout);
     const labelsStr = Array.isArray(labels) ? labels.join(', ') : String(labels);
     const chart = `\`\`\`chart
 type: bar
@@ -210,7 +216,7 @@ export function rowsToTableData(
     return { labels, dataFields };
 }
 
-export function generateTableData(table: string, layout: 'columns' | 'rows', selected?: string[]) {
+export async function generateTableData(table: string, layout: 'columns' | 'rows', selected?: string[]) {
     // Performance optimization: Run our optimized native parseMarkdownTable on the primary path
     // instead of attempting getExtractor().extractObject() first. The external library always throws
     // exceptions on modern runtimes or tables with block IDs, forcing an expensive exception catch
@@ -220,7 +226,7 @@ export function generateTableData(table: string, layout: 'columns' | 'rows', sel
         fields = parseMarkdownTable(table, layout);
     } catch (parseError) {
         try {
-            fields = getExtractor().extractObject(table, layout, false);
+            fields = (await getExtractor()).extractObject(table, layout, false);
         } catch {
             new Notice('Table malformed');
             throw parseError;

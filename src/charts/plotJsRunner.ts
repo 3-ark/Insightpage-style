@@ -85,18 +85,15 @@ export async function executePlotJs(
   }
 
   let obsidianModule: unknown = {};
-  if (typeof require === 'function') {
-    try {
-      obsidianModule = require('obsidian') as unknown;
-    } catch {
-      // Fallback if obsidian module not present
-    }
+  try {
+    obsidianModule = await import('obsidian');
+  } catch {
+    // Fallback if obsidian module not present
   }
 
   const customFetch = createCustomFetch(app, obsidianModule, sourcePath);
 
-  const PlotInst = getPlot();
-  const d3Inst = getD3();
+  const [PlotInst, d3Inst] = await Promise.all([getPlot(), getD3()]);
 
   // Table resolution: parse table IDs / comments and discover note tables
   const tableScope: Record<string, unknown> = {};

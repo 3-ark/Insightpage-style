@@ -27,14 +27,21 @@ interface VanillaPickerModule {
 }
 
 let _Picker: VanillaPickerConstructor | null = null;
-function getPicker(): VanillaPickerConstructor {
+let pickerPromise: Promise<VanillaPickerConstructor> | null = null;
+function getPicker(): Promise<VanillaPickerConstructor> {
   if (!_Picker) {
-    const loaded = require('vanilla-picker') as VanillaPickerModule | VanillaPickerConstructor;
-    _Picker = typeof loaded === 'function'
-      ? loaded
-      : loaded.default ?? (loaded as unknown as VanillaPickerConstructor);
+    if (!pickerPromise) {
+      pickerPromise = import('vanilla-picker').then((loaded) => {
+        const module = loaded as VanillaPickerModule | VanillaPickerConstructor;
+        _Picker = typeof module === 'function'
+          ? module
+          : module.default ?? (module as unknown as VanillaPickerConstructor);
+        return _Picker;
+      });
+    }
+    return pickerPromise;
   }
-  return _Picker;
+  return Promise.resolve(_Picker);
 }
 
 export class ChartSettingTab extends PluginSettingTab {
@@ -97,17 +104,20 @@ export class ChartSettingTab extends PluginSettingTab {
 
             setting.addButton((btn) => {
               btn.setButtonText('Change Color');
-              const Picker = getPicker();
-              new Picker({
-                parent: btn.buttonEl,
-                onDone: async (col: { hex: string }) => {
-                  this.plugin.settings.colors[idx] = col.hex;
-                  await this.plugin.saveSettings();
-                  this.refreshTab();
-                },
-                popup: 'left',
-                color: color,
-                alpha: false,
+              void getPicker().then((Picker) => {
+                new Picker({
+                  parent: btn.buttonEl,
+                  onDone: async (col: { hex: string }) => {
+                    this.plugin.settings.colors[idx] = col.hex;
+                    await this.plugin.saveSettings();
+                    this.refreshTab();
+                  },
+                  popup: 'left',
+                  color: color,
+                  alpha: false,
+                });
+              }).catch((error: unknown) => {
+                console.error('Failed to load the color picker', error);
               });
             });
 
