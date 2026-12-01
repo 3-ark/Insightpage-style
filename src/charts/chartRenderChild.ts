@@ -1,4 +1,5 @@
 import { MarkdownRenderChild, type TFile } from 'obsidian';
+import * as obsidian from 'obsidian';
 import { renderError } from 'src/util';
 import {
   generateTableData,
@@ -146,15 +147,8 @@ export class ChartRenderChild extends MarkdownRenderChild {
       const isExternalData = typeof this.data.data === 'string' && this.data.data.trim() !== '';
 
       if (isExternalData) {
-        let obsidianModule: unknown = null;
-        try {
-          obsidianModule = await import('obsidian');
-        } catch {
-          // Use the browser fetch fallback when Obsidian is unavailable.
-        }
-
         const app = this.renderer.plugin.app;
-        const customFetch = createCustomFetch(app, obsidianModule, this.ownPath);
+        const customFetch = createCustomFetch(app, obsidian, this.ownPath);
 
         const rawDataPath = String(this.data.data).trim().replace(/^[["'`\s]+|[\]"'`\s]+$/g, '');
         const cleanPath = rawDataPath.replace(/\\/g, '/').replace(/^\.?\//, '');

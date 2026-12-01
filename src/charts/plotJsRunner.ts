@@ -1,7 +1,8 @@
 import type { App, TFile } from 'obsidian';
+import * as obsidian from 'obsidian';
 import { extractTablesFromMarkdown, extractTablesFromDom } from 'src/chartFromTable';
 import { toTFile, createCustomFetch } from './customFetch';
-import { getPlot, getD3 } from './plotInstance';
+import { getPlot, getD3, getLoadedPlot, getLoadedD3 } from './plotInstance';
 
 type AsyncFunctionConstructor = new (...args: string[]) => (...args: unknown[]) => Promise<unknown>;
 
@@ -84,16 +85,13 @@ export async function executePlotJs(
     code = code.replace(/^```[a-zA-Z0-9_-]*\n?/, '').replace(/\n?```$/, '').trim();
   }
 
-  let obsidianModule: unknown = {};
-  try {
-    obsidianModule = await import('obsidian');
-  } catch {
-    // Fallback if obsidian module not present
+  const customFetch = createCustomFetch(app, obsidian, sourcePath);
+
+  let PlotInst = getLoadedPlot();
+  let d3Inst = getLoadedD3();
+  if (!PlotInst || !d3Inst) {
+    [PlotInst, d3Inst] = await Promise.all([getPlot(), getD3()]);
   }
-
-  const customFetch = createCustomFetch(app, obsidianModule, sourcePath);
-
-  const [PlotInst, d3Inst] = await Promise.all([getPlot(), getD3()]);
 
   // Table resolution: parse table IDs / comments and discover note tables
   const tableScope: Record<string, unknown> = {};
@@ -260,7 +258,7 @@ export async function executePlotJs(
   const runUserCode = async (userSrc: string): Promise<unknown> => {
     const wrapped = wrapFnCode(userSrc);
     const fn = new AsyncFunction('Plot', 'd3', 'el', 'container', 'app', 'obsidian', 'fetch', 'display', '__tableScope__', wrapped);
-    return await fn(PlotInst, d3Inst, el, el, app, obsidianModule, customFetch, display, tableScope);
+    return await fn(PlotInst, d3Inst, el, el, app, obsidian, customFetch, display, tableScope);
   };
 
   let result: unknown;

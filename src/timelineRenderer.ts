@@ -33,7 +33,7 @@ import {
 import { resolveTimelineData } from './charts/timelineDataResolver';
 import { createTimelineTooltip } from './charts/timelineTooltip';
 import { renderTimelineD3Chart } from './charts/timelineD3Renderer';
-import { getD3 } from './charts/plotInstance';
+import { getD3, getLoadedD3 } from './charts/plotInstance';
 
 export {
   parseEventDate,
@@ -206,7 +206,7 @@ export async function renderTimelineBlockAsync(
 
   const tooltipCtrl = createTimelineTooltip(wrapper, app, ctx);
 
-  const d3 = await getD3();
+  const d3 = getLoadedD3() ?? await getD3();
   function renderChart() {
     renderTimelineD3Chart(
       svg,

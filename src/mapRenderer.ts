@@ -114,7 +114,7 @@ export async function renderMapBlock(
   container: HTMLElement,
   ctx?: MarkdownPostProcessorContext,
 ): Promise<void> {
-  const L = await getLeaflet();
+  const L = _leaflet ?? await getLeaflet();
 
   let config: MapConfig = {};
   if (source && source.trim().length > 0) {

@@ -114,7 +114,7 @@ function setButtonIcon(btn: HTMLElement, iconEl: Node): void {
 }
 
 export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {
-  const abcjs = await getAbcjs();
+  const abcjs = _abcjs ?? await getAbcjs();
   const wrapper = createDiv();
   wrapper.className = 'abcjs-wrapper';
 

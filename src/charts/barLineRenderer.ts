@@ -12,7 +12,7 @@ import {
   resolveFillConfig,
   resolveLabelConfig,
 } from './chartConfig';
-import { getPlot, getD3 } from './plotInstance';
+import { getPlot, getD3, getLoadedPlot } from './plotInstance';
 
 export interface PreparedChart {
   plotOptions: Plot.PlotOptions | null;
@@ -145,7 +145,6 @@ export async function prepareChartDataset(
     : settings.colors.map((c) => c.trim());
 
   const transparency = typeof yaml.transparency === 'number' ? yaml.transparency : 0.25;
-  const innerColors = await generateInnerColors(baseColors, transparency);
 
   const rawLabels = yaml.labels;
   const labels: unknown[] = Array.isArray(rawLabels) ? rawLabels : [];
@@ -226,6 +225,7 @@ export async function prepareChartDataset(
 
   // Custom SVG rendering for Radar / PolarArea
   if (type === 'radar' || type === 'polararea' || type === 'polar_area') {
+    const innerColors = await generateInnerColors(baseColors, transparency);
     return await renderRadarChart(yaml, dataPoints, labels, baseColors, innerColors, gridColor, textColor, widthStr, getD3);
   }
 
@@ -236,7 +236,7 @@ export async function prepareChartDataset(
 
   const isScatter = ['scatter', 'point', 'points', 'scatterplot'].includes(type);
   if (isScatter) {
-    const PlotInst = await getPlot();
+    const PlotInst = getLoadedPlot() ?? await getPlot();
     const scatterPoints = extractScatterData(yaml, labels);
     const plotOptions = buildScatterPlotOptions(
       yaml,
@@ -255,7 +255,7 @@ export async function prepareChartDataset(
   const isStacked = yaml.stacked === true;
   const curve = yaml.tension ? 'catmull-rom' : 'linear';
 
-  const PlotInst = await getPlot();
+  const PlotInst = getLoadedPlot() ?? await getPlot();
 
   // Unified fills and opacity resolution
   const fillConfig = resolveFillConfig(yaml, false);

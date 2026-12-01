@@ -2,7 +2,14 @@ import type { MarkdownPostProcessorContext } from 'obsidian';
 import { renderError } from 'src/util';
 import type ChartPlugin from 'src/main';
 import { createCustomFetch, toTFile } from './charts/customFetch';
-import { getPlot, getD3, setPlot, setD3, wrapPlotInstance } from './charts/plotInstance';
+import {
+  getPlot,
+  getD3,
+  getLoadedPlot,
+  setPlot,
+  setD3,
+  wrapPlotInstance,
+} from './charts/plotInstance';
 import { prepareChartDataset, tryParseDate, type PreparedChart } from './charts/barLineRenderer';
 import { executePlotJs } from './charts/plotJsRunner';
 import { PlotJsRenderChild, ChartRenderChild } from './charts/chartRenderChild';
@@ -79,7 +86,8 @@ export default class Renderer {
 
         // 3. Prepared plot options from datasetPrep
         if (dataObj.plotOptions && typeof dataObj.plotOptions === 'object') {
-          const plotEl = (await getPlot()).plot(dataObj.plotOptions);
+          const PlotInst = getLoadedPlot() ?? await getPlot();
+          const plotEl = PlotInst.plot(dataObj.plotOptions);
           if (typeof dataObj.width === 'string') {
             plotEl.classList.add('chart-centered');
             plotEl.style.width = dataObj.width;
@@ -90,7 +98,8 @@ export default class Renderer {
 
         // 4. Raw Plot options directly passed
         if (Array.isArray(dataObj.marks)) {
-          const plotEl = (await getPlot()).plot(dataObj);
+          const PlotInst = getLoadedPlot() ?? await getPlot();
+          const plotEl = PlotInst.plot(dataObj);
           el.appendChild(plotEl);
           return plotEl;
         }

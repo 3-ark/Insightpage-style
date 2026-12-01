@@ -4,6 +4,8 @@ type UnknownFunction = (...args: unknown[]) => unknown;
 
 let plotPromise: Promise<PlotModule> | null = null;
 let d3Promise: Promise<D3Module> | null = null;
+let loadedPlot: PlotModule | null = null;
+let loadedD3: D3Module | null = null;
 
 type PlotRecord = Record<PropertyKey, unknown>;
 
@@ -174,28 +176,42 @@ export function wrapPlotInstance(originalPlot: PlotModule): PlotModule {
 }
 
 export function getPlot(): Promise<PlotModule> {
+  if (loadedPlot) return Promise.resolve(loadedPlot);
   if (!plotPromise) {
     plotPromise = import('@observablehq/plot').then((loaded) => {
       const module = Object.assign({}, loaded);
-      return wrapPlotInstance(module);
+      loadedPlot = wrapPlotInstance(module);
+      return loadedPlot;
     });
   }
   return plotPromise;
 }
 
+export function getLoadedPlot(): PlotModule | null {
+  return loadedPlot;
+}
+
 export function setPlot(val: PlotModule): void {
-  plotPromise = Promise.resolve(wrapPlotInstance(val));
+  loadedPlot = wrapPlotInstance(val);
+  plotPromise = Promise.resolve(loadedPlot);
 }
 
 export function getD3(): Promise<D3Module> {
+  if (loadedD3) return Promise.resolve(loadedD3);
   if (!d3Promise) {
     d3Promise = import('d3').then((loaded) => {
-      return loaded;
+      loadedD3 = loaded;
+      return loadedD3;
     });
   }
   return d3Promise;
 }
 
+export function getLoadedD3(): D3Module | null {
+  return loadedD3;
+}
+
 export function setD3(val: D3Module): void {
-  d3Promise = Promise.resolve(val);
+  loadedD3 = val;
+  d3Promise = Promise.resolve(loadedD3);
 }
