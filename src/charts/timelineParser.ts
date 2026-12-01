@@ -30,6 +30,12 @@ export interface ParsedTimelineData {
   activeCategory: string;
 }
 
+let timelineYamlParser: ((yaml: string) => unknown) | null = null;
+
+export function setTimelineYamlParser(parser: (yaml: string) => unknown): void {
+  timelineYamlParser = parser;
+}
+
 const RESERVED_KEYS = new Set([
   'start',
   'end',
@@ -297,9 +303,8 @@ export function parseSimpleYaml(str: string): unknown {
 
 export function safeParseYaml(str: string): unknown {
   try {
-    const obs = require('obsidian') as { parseYaml?: (yaml: string) => unknown };
-    if (typeof obs.parseYaml === 'function') {
-      const parsed = obs.parseYaml(str);
+    if (timelineYamlParser) {
+      const parsed = timelineYamlParser(str);
       if (parsed !== null && parsed !== undefined && typeof parsed === 'object') return parsed;
     }
   } catch {

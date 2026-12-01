@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import Module from 'node:module';
+import type { MarkdownRenderChild, MarkdownSectionInformation } from "obsidian";
 
 // Mock 'obsidian' module for Node runtime BEFORE loading chart modules
 const originalRequire = Reflect.get(Module.prototype, 'require');
@@ -286,7 +287,17 @@ schemas = [
   end = "end"
 ]`;
 
-  await renderTimelineBlockAsync(code, container, { sourcePath: 'main.md' }, mockApp);
+  await renderTimelineBlockAsync(code, container, {
+    sourcePath: 'main.md',
+    docId: "",
+    frontmatter: undefined,
+    addChild: function (child: MarkdownRenderChild): void {
+      throw new Error("Function not implemented.");
+    },
+    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+      throw new Error("Function not implemented.");
+    }
+  }, mockApp as any);
 
   const wrapper = container.querySelector('.timeline-wrapper');
   assert.ok(wrapper, 'Timeline wrapper should exist for cross-note block table');
@@ -490,7 +501,17 @@ schemas = [
   categories = {"region", "timeline"}
 ]`;
 
-  await renderTimelineBlockAsync(code, container, { sourcePath: 'note.md' }, mockApp);
+  await renderTimelineBlockAsync(code, container, {
+    sourcePath: 'note.md',
+    docId: "",
+    frontmatter: undefined,
+    addChild: function (child: MarkdownRenderChild): void {
+      throw new Error("Function not implemented.");
+    },
+    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+      throw new Error("Function not implemented.");
+    }
+  }, mockApp as any);
 
   const wrapper = container.querySelector('.timeline-wrapper');
   assert.ok(wrapper, 'Timeline wrapper should exist');
@@ -524,7 +545,7 @@ void test('renderTimelineBlock renders timeline SVG, event groups, top & bottom 
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -579,7 +600,7 @@ void test('renderTimelineBlock handles multiple categories with radio buttons an
     activeCategory: 'type',
   };
 
-  renderTimelineBlock(JSON.stringify(data), container);
+  await renderTimelineBlock(JSON.stringify(data), container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -642,7 +663,7 @@ void test('renderTimelineBlock displays "Today" indicator line for dynamic Date.
   const container = dom.window.document.getElementById('container') as HTMLElement;
 
   const code = `{start:"2022-01-01",end:Date.now(),title:Current Project,type:work}`;
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -672,7 +693,7 @@ void test('renderTimelineBlock displays error block on invalid data', async () =
 
   const container = dom.window.document.getElementById('container') as HTMLElement;
 
-  renderTimelineBlock('invalid json {{{', container);
+  await renderTimelineBlock('invalid json {{{', container);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -731,7 +752,17 @@ void test('renderTimelineBlock tooltips update on mouse events, parse wikilinks,
     },
   ]);
 
-  renderTimelineBlock(code, container, { sourcePath: 'index.md' }, mockApp);
+  await renderTimelineBlock(code, container, {
+    sourcePath: 'index.md',
+    docId: "",
+    frontmatter: undefined,
+    addChild: function (child: MarkdownRenderChild): void {
+      throw new Error("Function not implemented.");
+    },
+    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+      throw new Error("Function not implemented.");
+    }
+  }, mockApp as any);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -802,8 +833,8 @@ void test('renderTimelineBlock tooltip positions correctly with scroll and viewp
   (global as any).requestAnimationFrame = (cb: Function) => cb();
   (global as any).cancelAnimationFrame = () => {};
 
-  dom.window.innerWidth = 1000;
-  dom.window.innerHeight = 800;
+  Object.defineProperty(dom.window, 'innerWidth', { configurable: true, value: 1000 });
+  Object.defineProperty(dom.window, 'innerHeight', { configurable: true, value: 800 });
 
   const container = dom.window.document.getElementById('container') as HTMLElement;
   const code = JSON.stringify([
@@ -814,7 +845,7 @@ void test('renderTimelineBlock tooltip positions correctly with scroll and viewp
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -885,7 +916,7 @@ void test('renderTimelineBlock scales axis ticks on zoom-out (k < 1.0)', async (
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -930,7 +961,7 @@ void test('renderTimelineBlock displays needle cursor indicator on mousemove and
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -995,7 +1026,7 @@ void test('renderTimelineBlock applies refined styling attributes to event label
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -1068,7 +1099,7 @@ void test('renderTimelineBlock collection node and collapsed badge tooltips disp
     },
   ]);
 
-  renderTimelineBlock(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;

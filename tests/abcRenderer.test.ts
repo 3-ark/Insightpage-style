@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { renderAbcBlock } from '../src/abcRenderer';
 
-void test('renderAbcBlock sets up sheet container, playback controls and download button without a copy button', () => {
+void test('renderAbcBlock sets up sheet container, playback controls and download button without a copy button', async () => {
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
   (global as any).document = dom.window.document;
@@ -22,7 +22,7 @@ K: Emin
 |:D2|EB{c}BA B2 EB|~B2 AB dBAG|
 `;
 
-  renderAbcBlock(sampleAbc, container);
+  await renderAbcBlock(sampleAbc, container);
 
   const wrapper = container.querySelector('.abcjs-wrapper');
   assert.ok(wrapper, 'Wrapper should be present');

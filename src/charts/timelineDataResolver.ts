@@ -1,4 +1,5 @@
 import type { App, BlockCache, MarkdownPostProcessorContext, TFile } from 'obsidian';
+import * as obsidian from 'obsidian';
 import {
   parseTimelineConfig,
   parseMarkdownTableRows,
@@ -27,16 +28,7 @@ export async function resolveTimelineData(
     };
   }
 
-  let obsidianModule: unknown = null;
-  if (typeof require === 'function') {
-    try {
-      obsidianModule = require('obsidian');
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const customFetch = createCustomFetch(app, obsidianModule, ctx?.sourcePath || '');
+  const customFetch = createCustomFetch(app, obsidian, ctx?.sourcePath || '');
 
   let rawRows: Record<string, unknown>[] = [];
 

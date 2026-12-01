@@ -1,9 +1,11 @@
-let _Plot: typeof import('@observablehq/plot') | null = null;
-let _d3: typeof import('d3') | null = null;
-
 type PlotModule = typeof import('@observablehq/plot');
 type D3Module = typeof import('d3');
 type UnknownFunction = (...args: unknown[]) => unknown;
+
+let plotPromise: Promise<PlotModule> | null = null;
+let d3Promise: Promise<D3Module> | null = null;
+let loadedPlot: PlotModule | null = null;
+let loadedD3: D3Module | null = null;
 
 type PlotRecord = Record<PropertyKey, unknown>;
 
@@ -173,32 +175,43 @@ export function wrapPlotInstance(originalPlot: PlotModule): PlotModule {
   return proxy;
 }
 
-export function getPlot(): PlotModule {
-  if (!_Plot) {
-    const loaded = require('@observablehq/plot') as unknown;
-    const module = isRecord(loaded) && 'default' in loaded
-      ? loaded.default
-      : loaded;
-    _Plot = wrapPlotInstance(module as PlotModule);
+export function getPlot(): Promise<PlotModule> {
+  if (loadedPlot) return Promise.resolve(loadedPlot);
+  if (!plotPromise) {
+    plotPromise = import('@observablehq/plot').then((loaded) => {
+      const module = Object.assign({}, loaded);
+      loadedPlot = wrapPlotInstance(module);
+      return loadedPlot;
+    });
   }
-  return _Plot;
+  return plotPromise;
+}
+
+export function getLoadedPlot(): PlotModule | null {
+  return loadedPlot;
 }
 
 export function setPlot(val: PlotModule): void {
-  _Plot = wrapPlotInstance(val);
+  loadedPlot = wrapPlotInstance(val);
+  plotPromise = Promise.resolve(loadedPlot);
 }
 
-export function getD3(): D3Module {
-  if (!_d3) {
-    const loaded = require('d3') as unknown;
-    const module = isRecord(loaded) && 'default' in loaded
-      ? loaded.default
-      : loaded;
-    _d3 = module as D3Module;
+export function getD3(): Promise<D3Module> {
+  if (loadedD3) return Promise.resolve(loadedD3);
+  if (!d3Promise) {
+    d3Promise = import('d3').then((loaded) => {
+      loadedD3 = loaded;
+      return loadedD3;
+    });
   }
-  return _d3;
+  return d3Promise;
+}
+
+export function getLoadedD3(): D3Module | null {
+  return loadedD3;
 }
 
 export function setD3(val: D3Module): void {
-  _d3 = val;
+  loadedD3 = val;
+  d3Promise = Promise.resolve(loadedD3);
 }

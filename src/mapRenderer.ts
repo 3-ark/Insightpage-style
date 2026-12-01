@@ -3,17 +3,33 @@ import type { MarkdownPostProcessorContext } from 'obsidian';
 import { renderError } from './util';
 
 let _leaflet: typeof import('leaflet') | null = null;
+let leafletPromise: Promise<typeof import('leaflet')> | null = null;
 
-export function getLeaflet(): typeof import('leaflet') {
-  if (!_leaflet) {
-    const loaded = require('leaflet') as typeof import('leaflet') & { default?: typeof import('leaflet') };
-    _leaflet = loaded.default ?? loaded;
+function exposeLeaflet(module: typeof import('leaflet')): void {
+  if (typeof window !== 'undefined') {
+    window.L = module;
+    window.Leaflet = module;
   }
-  return _leaflet;
+}
+
+export function getLeaflet(): Promise<typeof import('leaflet')> {
+  if (!_leaflet) {
+    if (!leafletPromise) {
+      leafletPromise = import('leaflet').then((loaded) => {
+        _leaflet = loaded.default ?? loaded;
+        exposeLeaflet(_leaflet);
+        return _leaflet;
+      });
+    }
+    return leafletPromise;
+  }
+  return Promise.resolve(_leaflet);
 }
 
 export function setLeaflet(val: typeof import('leaflet')): void {
   _leaflet = val;
+  leafletPromise = Promise.resolve(val);
+  exposeLeaflet(val);
 }
 
 type MapConfig = Record<string, unknown>;
@@ -93,12 +109,12 @@ function parseLatLng(val: unknown): [number, number] | null {
   return null;
 }
 
-export function renderMapBlock(
+export async function renderMapBlock(
   source: string,
   container: HTMLElement,
   ctx?: MarkdownPostProcessorContext,
-): void {
-  const L = getLeaflet();
+): Promise<void> {
+  const L = _leaflet ?? await getLeaflet();
 
   let config: MapConfig = {};
   if (source && source.trim().length > 0) {

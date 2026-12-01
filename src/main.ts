@@ -8,6 +8,7 @@ import {
   MarkdownView,
   Plugin,
   parseYaml,
+  sanitizeHTMLToDom,
 } from 'obsidian';
 
 import Renderer, { getPlot, getD3, setPlot, setD3 } from './chartRenderer';
@@ -23,18 +24,20 @@ import { addIcons } from 'src/ui/icons';
 import { chartFromTable } from 'src/chartFromTable';
 import { renderError } from 'src/util';
 import { processCommentCallouts } from 'src/commentCallout';
+import { setHtmlSanitizer } from 'src/htmlSanitizer';
 import {
   processSubscriptSuperscript,
   subscriptSuperscriptEditorExtension,
 } from 'src/subscriptSuperscript';
 import { renderAbcBlock } from 'src/abcRenderer';
-import { renderMapBlock, getLeaflet, setLeaflet } from 'src/mapRenderer';
+import { renderMapBlock } from 'src/mapRenderer';
 import { renderTimelineBlock } from 'src/timelineRenderer';
+import { setTimelineYamlParser } from 'src/charts/timelineParser';
 
 declare global {
   interface Window {
-    Plot?: typeof import('@observablehq/plot');
-    d3?: typeof import('d3');
+    Plot?: Promise<typeof import('@observablehq/plot')>;
+    d3?: Promise<typeof import('d3')>;
     L?: typeof import('leaflet');
     Leaflet?: typeof import('leaflet');
     renderChart?: (data: unknown, el: HTMLElement) => Promise<HTMLElement | SVGElement | null>;
@@ -170,31 +173,29 @@ export default class ChartPlugin extends Plugin {
     await this.loadSettings();
 
     this.renderer = new Renderer(this);
+    setHtmlSanitizer(sanitizeHTMLToDom);
+    setTimelineYamlParser(parseYaml);
 
-    // Optimize startup time and RAM: lazy-load window.Plot, window.d3, and window.L on first access
+    // Expose lazily loaded Plot and D3 modules as promises.
     Object.defineProperty(window, 'Plot', {
       configurable: true,
       enumerable: false,
       get: () => getPlot(),
-      set: (v: typeof import('@observablehq/plot')) => setPlot(v),
+      set: (v: Promise<typeof import('@observablehq/plot')>) => {
+        void v.then(setPlot).catch((error: unknown) => {
+          console.error('Failed to set window.Plot', error);
+        });
+      },
     });
     Object.defineProperty(window, 'd3', {
       configurable: true,
       enumerable: false,
       get: () => getD3(),
-      set: (v: typeof import('d3')) => setD3(v),
-    });
-    Object.defineProperty(window, 'L', {
-      configurable: true,
-      enumerable: false,
-      get: () => getLeaflet(),
-      set: (v: typeof import('leaflet')) => setLeaflet(v),
-    });
-    Object.defineProperty(window, 'Leaflet', {
-      configurable: true,
-      enumerable: false,
-      get: () => getLeaflet(),
-      set: (v: typeof import('leaflet')) => setLeaflet(v),
+      set: (v: Promise<typeof import('d3')>) => {
+        void v.then(setD3).catch((error: unknown) => {
+          console.error('Failed to set window.d3', error);
+        });
+      },
     });
     window.renderChart = async (data: unknown, el: HTMLElement) =>
       await this.renderer.renderRaw(data, el);
@@ -229,20 +230,20 @@ export default class ChartPlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor('observable', renderJsChart);
     this.registerMarkdownCodeBlockProcessor('observableplot', renderJsChart);
 
-    const renderAbc = (source: string, el: HTMLElement) => {
-      renderAbcBlock(source, el);
+    const renderAbc = async (source: string, el: HTMLElement) => {
+      await renderAbcBlock(source, el);
     };
     this.registerMarkdownCodeBlockProcessor('abc', renderAbc);
     this.registerMarkdownCodeBlockProcessor('abcjs', renderAbc);
 
-    const renderMap = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      renderMapBlock(source, el, ctx);
+    const renderMap = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      await renderMapBlock(source, el, ctx);
     };
     this.registerMarkdownCodeBlockProcessor('map', renderMap);
     this.registerMarkdownCodeBlockProcessor('leaflet', renderMap);
 
     const renderTimeline = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      renderTimelineBlock(source, el, ctx, this.app);
+      return renderTimelineBlock(source, el, ctx, this.app);
     };
     this.registerMarkdownCodeBlockProcessor('timeline', renderTimeline);
     this.registerMarkdownCodeBlockProcessor('timeline-chart', renderTimeline);

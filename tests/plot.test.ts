@@ -426,29 +426,21 @@ void test('renders exact user plot codeblock without explicit return keyword', a
     { name: 'Preliminary', data: [21, 22, 23, 24, 25] },
   ];
 
-  const mockObsidian = {
-    requestUrl: async (opts: any) => ({
-      status: 200,
-      text: JSON.stringify(mockSstData),
-      arrayBuffer: Buffer.from(JSON.stringify(mockSstData)),
-    }),
-  };
-
-  // Re-register require for obsidian in this test
-  const origReq = Reflect.get(Module.prototype, 'require');
-  Module.prototype.require = function (id: string) {
-    if (id === 'obsidian') {
-      return mockObsidian;
+  const originalWindowFetch = Object.getOwnPropertyDescriptor(window, 'fetch');
+  Object.defineProperty(window, 'fetch', {
+    configurable: true,
+    value: async () => new Response(JSON.stringify(mockSstData), { status: 200 }),
+  });
+  let rendered: HTMLElement | SVGElement | null;
+  try {
+    rendered = await renderer.renderRaw(userCodeSnippetWithoutReturn, container);
+  } finally {
+    if (originalWindowFetch) {
+      Object.defineProperty(window, 'fetch', originalWindowFetch);
+    } else {
+      Reflect.deleteProperty(window, 'fetch');
     }
-    return origReq.apply(this, arguments as any);
-  };
-
-  global.fetch = (async (url: string) => {
-    return new Response(JSON.stringify(mockSstData), { status: 200 });
-  }) as any;
-
-  const rendered = await renderer.renderRaw(userCodeSnippetWithoutReturn, container);
-  Module.prototype.require = origReq;
+  }
 
   assert.notEqual(rendered, null, 'Rendered chart should not be null');
   assert.equal(container.children.length, 1, 'Container should have 1 child element');
@@ -774,7 +766,7 @@ Plot.plot({
 
 void test('lineY tooltips use the categorical stroke color without adding visible points', async () => {
   const { getPlot } = await import('../src/charts/plotInstance');
-  const Plot = getPlot();
+  const Plot = await getPlot();
   const data = [
     { month: new Date(Date.UTC(2026, 0, 1)), indicator: 'Series A', value: 45 },
     { month: new Date(Date.UTC(2026, 1, 1)), indicator: 'Series A', value: 55 },
@@ -1366,8 +1358,9 @@ void test('codeblock processor is registered on plugin', async () => {
 
   plugin.registerMarkdownCodeBlockProcessor = (name: string, _fn: any) => {
     registeredCodeblocks.push(name);
+    return {} as any;
   };
-  plugin.registerMarkdownPostProcessor = () => {};
+  plugin.registerMarkdownPostProcessor = (postProcessor: any) => postProcessor;
   plugin.registerEditorExtension = () => {};
 
   await plugin.onload();

@@ -309,13 +309,13 @@ void test('generateTableData correctly parses markdown tables with block IDs (^t
 | Data3 | 6.7   | 4     | 2     |
 ^table`;
 
-  const rowsData = generateTableData(tableMarkdown, 'rows');
+  const rowsData = await generateTableData(tableMarkdown, 'rows');
   assert.deepEqual(rowsData.labels, ['Test1', 'Test2', 'Test3']);
   assert.equal(rowsData.dataFields.length, 3);
   assert.equal(rowsData.dataFields[0].dataTitle, 'Data1');
   assert.deepEqual(rowsData.dataFields[0].data, ['1', '2', '3.33']);
 
-  const colsData = generateTableData(tableMarkdown, 'columns');
+  const colsData = await generateTableData(tableMarkdown, 'columns');
   assert.deepEqual(colsData.labels, ['Data1', 'Data2', 'Data3']);
   assert.equal(colsData.dataFields.length, 3);
   assert.equal(colsData.dataFields[0].dataTitle, 'Test1');
@@ -325,7 +325,7 @@ void test('generateTableData correctly parses markdown tables with block IDs (^t
   const tableWithKebab = `| Location | Density |
 | --- | --- |
 | Monaco | 19428 | ^table-countries`;
-  const kebabData = generateTableData(tableWithKebab, 'rows');
+  const kebabData = await generateTableData(tableWithKebab, 'rows');
   assert.deepEqual(kebabData.labels, ['Density']);
   assert.equal(kebabData.dataFields[0].dataTitle, 'Monaco');
   assert.deepEqual(kebabData.dataFields[0].data, ['19428']);

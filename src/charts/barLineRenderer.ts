@@ -12,7 +12,7 @@ import {
   resolveFillConfig,
   resolveLabelConfig,
 } from './chartConfig';
-import { getPlot, getD3 } from './plotInstance';
+import { getPlot, getD3, getLoadedPlot } from './plotInstance';
 
 export interface PreparedChart {
   plotOptions: Plot.PlotOptions | null;
@@ -114,12 +114,12 @@ export function tryParseDate(v: unknown): unknown {
   return v;
 }
 
-export function prepareChartDataset(
+export async function prepareChartDataset(
   yamlValue: unknown,
   el: HTMLElement,
   settings: { themeable: boolean; colors: string[] },
   themeColors = false
-): PreparedChart {
+): Promise<PreparedChart> {
   if (!yamlValue || typeof yamlValue !== 'object') {
     return { plotOptions: null, width: '100%' };
   }
@@ -145,7 +145,6 @@ export function prepareChartDataset(
     : settings.colors.map((c) => c.trim());
 
   const transparency = typeof yaml.transparency === 'number' ? yaml.transparency : 0.25;
-  const innerColors = generateInnerColors(baseColors, transparency);
 
   const rawLabels = yaml.labels;
   const labels: unknown[] = Array.isArray(rawLabels) ? rawLabels : [];
@@ -221,12 +220,13 @@ export function prepareChartDataset(
 
   // Custom SVG rendering for Pie / Doughnut / Donut
   if (type === 'pie' || type === 'doughnut' || type === 'donut') {
-    return renderPieChart(yaml, dataPoints, labels, baseColors, gridColor, textColor, widthStr, getD3);
+    return await renderPieChart(yaml, dataPoints, labels, baseColors, gridColor, textColor, widthStr, getD3);
   }
 
   // Custom SVG rendering for Radar / PolarArea
   if (type === 'radar' || type === 'polararea' || type === 'polar_area') {
-    return renderRadarChart(yaml, dataPoints, labels, baseColors, innerColors, gridColor, textColor, widthStr, getD3);
+    const innerColors = await generateInnerColors(baseColors, transparency);
+    return await renderRadarChart(yaml, dataPoints, labels, baseColors, innerColors, gridColor, textColor, widthStr, getD3);
   }
 
   // Custom SVG rendering for Sankey
@@ -236,7 +236,7 @@ export function prepareChartDataset(
 
   const isScatter = ['scatter', 'point', 'points', 'scatterplot'].includes(type);
   if (isScatter) {
-    const PlotInst = getPlot();
+    const PlotInst = getLoadedPlot() ?? await getPlot();
     const scatterPoints = extractScatterData(yaml, labels);
     const plotOptions = buildScatterPlotOptions(
       yaml,
@@ -255,7 +255,7 @@ export function prepareChartDataset(
   const isStacked = yaml.stacked === true;
   const curve = yaml.tension ? 'catmull-rom' : 'linear';
 
-  const PlotInst = getPlot();
+  const PlotInst = getLoadedPlot() ?? await getPlot();
 
   // Unified fills and opacity resolution
   const fillConfig = resolveFillConfig(yaml, false);

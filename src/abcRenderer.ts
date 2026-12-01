@@ -21,12 +21,19 @@ interface AbcRenderModule {
 }
 
 let _abcjs: AbcRenderModule | null = null;
-function getAbcjs(): AbcRenderModule {
+let abcjsPromise: Promise<AbcRenderModule> | null = null;
+function getAbcjs(): Promise<AbcRenderModule> {
   if (!_abcjs) {
-    const loaded = require('abcjs') as typeof import('abcjs') & { default?: typeof import('abcjs') };
-    _abcjs = loaded.default ?? loaded;
+    if (!abcjsPromise) {
+      abcjsPromise = import('abcjs').then((loaded) => {
+        const module = loaded.default ?? loaded;
+        _abcjs = module;
+        return module;
+      });
+    }
+    return abcjsPromise;
   }
-  return _abcjs;
+  return Promise.resolve(_abcjs);
 }
 
 function formatTime(seconds: number): string {
@@ -106,8 +113,8 @@ function setButtonIcon(btn: HTMLElement, iconEl: Node): void {
   btn.replaceChildren(iconEl);
 }
 
-export function renderAbcBlock(source: string, container: HTMLElement): void {
-  const abcjs = getAbcjs();
+export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {
+  const abcjs = _abcjs ?? await getAbcjs();
   const wrapper = createDiv();
   wrapper.className = 'abcjs-wrapper';
 

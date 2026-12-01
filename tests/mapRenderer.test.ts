@@ -124,7 +124,7 @@ height: 450px
 width: 100%
 tileServer: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'`;
 
-  renderMapBlock(mapYaml, container);
+  await renderMapBlock(mapYaml, container);
 
   const wrapper = container.querySelector('.leaflet-map-wrapper') as HTMLElement;
   assert.ok(wrapper, 'Leaflet map wrapper should be present');
@@ -153,7 +153,7 @@ markers:
     color: "#ef4444"
   - [40.73061, -73.935242, "Queens", "Queens Title"]`;
 
-  renderMapBlock(yamlSource, container);
+  await renderMapBlock(yamlSource, container);
 
   const markerPane = container.querySelector('.leaflet-marker-pane');
   assert.ok(markerPane, 'Marker pane should be present');
@@ -188,7 +188,7 @@ circles:
 geojson: {"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-0.09,51.505]},"properties":{"name":"GeoJSON Point"}}]}
 `;
 
-  renderMapBlock(yamlSource, container);
+  await renderMapBlock(yamlSource, container);
 
   const overlayPane = container.querySelector('.leaflet-overlay-pane');
   assert.ok(overlayPane, 'Overlay pane should be present for lines, polygons, circles, geojson');
@@ -199,29 +199,20 @@ geojson: {"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"
 
 void test('getLeaflet returns Leaflet instance', async () => {
   const { getLeaflet } = await import('../src/mapRenderer');
-  const L = getLeaflet();
+  const L = await getLeaflet();
   assert.ok(L, 'Leaflet object should exist');
   assert.strictEqual(typeof L.map, 'function', 'L.map should be a function');
   assert.strictEqual(typeof L.marker, 'function', 'L.marker should be a function');
 });
 
-void test('window.L property setter allows setting window.L without throwing TypeError', async () => {
+void test('setLeaflet exposes the module on window without promise wrappers', async () => {
   const { getLeaflet, setLeaflet } = await import('../src/mapRenderer');
   const dom = setupDom();
 
-  const originalLeaflet = getLeaflet();
-  Object.defineProperty(dom.window, 'L', {
-    configurable: true,
-    enumerable: true,
-    get: () => getLeaflet(),
-    set: (v) => setLeaflet(v),
-  });
-
-  assert.doesNotThrow(() => {
-    (dom.window as any).L = { test: true };
-  }, 'Assigning to window.L should not throw TypeError');
-
-  assert.strictEqual((dom.window as any).L.test, true, 'window.L getter should return updated instance');
+  const originalLeaflet = await getLeaflet();
+  setLeaflet(originalLeaflet);
+  assert.strictEqual((dom.window as any).L, originalLeaflet);
+  assert.strictEqual((dom.window as any).Leaflet, originalLeaflet);
 
   // Restore leaflet
   setLeaflet(originalLeaflet);
@@ -242,7 +233,7 @@ void test('renderMapBlock attaches MarkdownRenderChild and handles reading view 
   const yamlSource = `center: [37.7749, -122.4194]
 zoom: 10`;
 
-  renderMapBlock(yamlSource, container, mockCtx);
+  await renderMapBlock(yamlSource, container, mockCtx as any);
 
   assert.ok(childRegistered, 'MarkdownRenderChild should be registered with ctx.addChild');
   assert.strictEqual(typeof childRegistered.onload, 'function');
@@ -298,7 +289,7 @@ zoom: 10`;
     addChild: (c: any) => { childRegistered = c; },
   };
 
-  renderMapBlock(yamlSource, detachedContainer, mockCtx);
+  await renderMapBlock(yamlSource, detachedContainer, mockCtx as any);
 
   assert.ok(resizeCallback, 'ResizeObserver callback should be created');
   assert.ok(intersectionCallback, 'IntersectionObserver callback should be created');
