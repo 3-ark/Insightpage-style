@@ -359,7 +359,7 @@ export function renderTimelineD3Chart(
     .attr('class', 'needle-badge-text')
     .attr('y', margin.top - 21)
     .attr('text-anchor', 'middle')
-    .attr('font-size', '10px')
+    .attr('font-size', '11px')
     .attr('font-weight', '500')
     .attr('font-family', 'monospace')
     .attr('fill', '#ea580c');
