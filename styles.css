@@ -16,7 +16,7 @@ div.chart-error {
 }
 
 div.chart-error pre > code {
-  color: crimson !important;
+  color: crimson ;
 }
 
 /* Observable Plot Figure, Title, Subtitle, Caption & Tooltip Styling */
@@ -89,12 +89,12 @@ svg[class*="plot"] {
 }
 
 g[aria-label="tip"] {
-  fill: var(--background-secondary, #f8f8f8) !important;
+  fill: var(--background-secondary, #f8f8f8);
   stroke: var(--background-modifier-border, rgba(128, 128, 128, 0.35)) !important;
 }
 
 g[aria-label="tip"] text {
-  fill: var(--text-normal, #222222) !important;
+  fill: var(--text-normal, #222222);
 }
 
 .chart-plot-tooltip {
@@ -107,8 +107,8 @@ g[aria-label="tip"] text {
   font-family: var(--font-interface, var(--font-text, sans-serif));
   line-height: 1.4;
   border-radius: 3px;
-  background-color: var(--background-secondary, #f8f8f8) !important;
-  color: var(--text-normal, #222222) !important;
+  background-color: var(--background-secondary, #f8f8f8);
+  color: var(--text-normal, #222222);
   border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.35)) !important;
   white-space: pre-wrap;
   transition: opacity 0.1s ease-in-out, visibility 0.1s ease-in-out;
@@ -122,13 +122,9 @@ g[aria-label="tip"] text {
 
 .print .block-language-chart {
   /* Hardcoded with for printed Charts, see #41 */
-  width: 500px !important;
+  width: 500px;
 }
 
-a[href="https://ko-fi.com/phibr0"] > img
-{
-  height: 3em;
-}
 
 /* Comment Callout & Footnote Popover Styles */
 .comment-callout-wrapper {
