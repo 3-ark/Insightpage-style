@@ -1,26 +1,7 @@
 import type { CachedMetadata, Editor } from 'obsidian';
 import { Notice } from 'obsidian';
 import type { DataField } from 'src/constants/settingsConstants';
-import { splitMarkdownTableRow, parseMarkdownTableRows } from './charts/timelineParser';
-
-interface MarkdownTableExtractor {
-    extractObject(table: string, layout: 'columns' | 'rows', transpose: boolean): Record<string, Record<string, string>>;
-}
-
-let _Extractor: MarkdownTableExtractor | null = null;
-let extractorPromise: Promise<MarkdownTableExtractor> | null = null;
-function getExtractor(): Promise<MarkdownTableExtractor> {
-    if (!_Extractor) {
-        if (!extractorPromise) {
-            extractorPromise = import('markdown-tables-to-json').then((loaded) => {
-                _Extractor = loaded.Extractor;
-                return _Extractor;
-            });
-        }
-        return extractorPromise;
-    }
-    return Promise.resolve(_Extractor);
-}
+import { splitMarkdownTableRow, parseMarkdownTableRows } from './shared/tableParser';
 
 export async function chartFromTable(editor: Editor, layout: 'columns' | 'rows'): Promise<void> {
     const {labels, dataFields} = await generateTableData(editor.getSelection(), layout);
@@ -216,32 +197,28 @@ export function rowsToTableData(
     return { labels, dataFields };
 }
 
-export async function generateTableData(table: string, layout: 'columns' | 'rows', selected?: string[]) {
-    // Performance optimization: Run our optimized native parseMarkdownTable on the primary path
-    // instead of attempting getExtractor().extractObject() first. The external library always throws
-    // exceptions on modern runtimes or tables with block IDs, forcing an expensive exception catch
-    // and secondary parse on every call. We fall back to getExtractor() only if our primary parser fails.
+export function generateTableData(
+    table: string,
+    layout: 'columns' | 'rows',
+    selected?: string[]
+): Promise<{ labels: string[]; dataFields: DataField[] }> {
     let fields: Record<string, Record<string, string>>;
     try {
         fields = parseMarkdownTable(table, layout);
     } catch (parseError) {
-        try {
-            fields = (await getExtractor()).extractObject(table, layout, false);
-        } catch {
-            new Notice('Table malformed');
-            throw parseError;
-        }
+        new Notice('Table malformed');
+        return Promise.reject(parseError instanceof Error ? parseError : new Error(String(parseError)));
     }
     if (!fields || typeof fields !== 'object') {
-        throw new Error('Table is empty or invalid');
+        return Promise.reject(new Error('Table is empty or invalid'));
     }
     const fieldKeys = Object.keys(fields);
     if (fieldKeys.length === 0) {
-        throw new Error('Table is empty or invalid');
+        return Promise.reject(new Error('Table is empty or invalid'));
     }
     const firstVal = fields[fieldKeys[0]];
     if (!firstVal || typeof firstVal !== 'object') {
-        throw new Error('Table data structure is invalid');
+        return Promise.reject(new Error('Table data structure is invalid'));
     }
     const labels = Object.keys(firstVal);
     let dataFields: DataField[] = [];
@@ -260,7 +237,7 @@ export async function generateTableData(table: string, layout: 'columns' | 'rows
         dataFields = dataFields.filter(value => selectedSet.has(value.dataTitle));
     }
 
-    return { labels, dataFields };
+    return Promise.resolve({ labels, dataFields });
 }
 
 export function parseCellValue(raw: unknown): unknown {

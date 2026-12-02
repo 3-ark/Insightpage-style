@@ -1,4 +1,4 @@
-import * as d3 from 'd3';
+import type { NumberValue } from 'd3';
 
 export type TimeGranularity = 'second' | 'minute' | 'hour' | 'day' | 'month' | 'year';
 
@@ -19,9 +19,9 @@ export function getTimeGranularity(durationMs: number): TimeGranularity {
   return 'year';
 }
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-function formatEraYear(year: number): string {
+export function formatEraYear(year: number): string {
   if (year < 0) {
     return `${Math.abs(year)} BC`;
   }
@@ -31,24 +31,27 @@ function formatEraYear(year: number): string {
   return String(year);
 }
 
+export type TimeFormatFactory = (specifier: string) => (date: Date) => string;
+
 /**
  * Returns an adaptive tick label formatter for d3 time axes based on time range scale
  */
 export function createAdaptiveTickFormatter(
   timeRangeMs: number,
-  customFormatters?: Partial<Record<TimeGranularity, string>>
-): (d: Date | d3.NumberValue) => string {
+  customFormatters?: Partial<Record<TimeGranularity, string>>,
+  timeFormatFn?: TimeFormatFactory
+): (d: Date | NumberValue) => string {
   const granularity = getTimeGranularity(timeRangeMs);
 
-  return (d: Date | d3.NumberValue): string => {
+  return (d: Date | NumberValue): string => {
     const dateVal = d instanceof Date ? d : new Date(Number(d));
     if (isNaN(dateVal.getTime())) return '';
 
     const eraYear = formatEraYear(dateVal.getFullYear());
 
-    if (customFormatters && customFormatters[granularity]) {
+    if (customFormatters && customFormatters[granularity] && timeFormatFn) {
       const fmtStr = customFormatters[granularity];
-      return d3.timeFormat(fmtStr)(dateVal).replace('%ERA_YEAR%', eraYear);
+      return timeFormatFn(fmtStr)(dateVal).replace('%ERA_YEAR%', eraYear);
     }
 
     switch (granularity) {

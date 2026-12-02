@@ -5,6 +5,7 @@ import {
   parseTimelineConfig,
   parseMarkdownTableRows,
   mapRawRowsToTimelineData,
+  setTimelineYamlParser,
   type TimelineEvent,
   type ParsedTimelineData,
   type TimelineConfig,
@@ -42,6 +43,7 @@ export {
   parseCsvOrTsv,
   parseMarkdownTableRows,
   mapRawRowsToTimelineData,
+  setTimelineYamlParser,
   getTimeGranularity,
   createAdaptiveTickFormatter,
   formatCursorDate,
@@ -88,7 +90,6 @@ function ensureIsShownPolyfill() {
     });
   }
 }
-ensureIsShownPolyfill();
 
 export async function renderTimelineBlockAsync(
   code: string,

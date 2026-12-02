@@ -11,17 +11,14 @@ import {
   sanitizeHTMLToDom,
 } from 'obsidian';
 
-import Renderer, { getPlot, getD3, setPlot, setD3 } from './chartRenderer';
+import type Renderer from './chartRenderer';
+import { getPlot, getD3, setPlot, setD3 } from './charts/plotInstance';
 import type {
   ChartPluginSettings,
 } from './constants/settingsConstants';
 import {
   DEFAULT_SETTINGS,
 } from './constants/settingsConstants';
-import { ChartSettingTab } from './ui/settingsTab';
-import { CreationHelperModal } from './ui/creationHelperModal';
-import { addIcons } from 'src/ui/icons';
-import { chartFromTable } from 'src/chartFromTable';
 import { renderError } from 'src/util';
 import { processCommentCallouts } from 'src/commentCallout';
 import { setHtmlSanitizer } from 'src/htmlSanitizer';
@@ -29,10 +26,6 @@ import {
   processSubscriptSuperscript,
   subscriptSuperscriptEditorExtension,
 } from 'src/subscriptSuperscript';
-import { renderAbcBlock } from 'src/abcRenderer';
-import { renderMapBlock } from 'src/mapRenderer';
-import { renderTimelineBlock } from 'src/timelineRenderer';
-import { setTimelineYamlParser } from 'src/charts/timelineParser';
 
 declare global {
   interface Window {
@@ -46,7 +39,21 @@ declare global {
 
 export default class ChartPlugin extends Plugin {
   settings!: ChartPluginSettings;
-  renderer!: Renderer;
+  renderer?: Renderer;
+  private rendererPromise: Promise<Renderer> | null = null;
+
+  async getRenderer(): Promise<Renderer> {
+    if (this.renderer) return this.renderer;
+    if (!this.rendererPromise) {
+      this.rendererPromise = import('./chartRenderer').then(({ default: RendererClass }) => {
+        if (!this.renderer) {
+          this.renderer = new RendererClass(this);
+        }
+        return this.renderer;
+      });
+    }
+    return this.rendererPromise;
+  }
 
   postprocessor = async (
     content: string,
@@ -157,7 +164,8 @@ export default class ChartPlugin extends Plugin {
         }
       }
     }
-    await this.renderer.renderFromYaml(data, el, ctx);
+    const renderer = await this.getRenderer();
+    await renderer.renderFromYaml(data, el, ctx);
   };
 
   async loadSettings() {
@@ -172,9 +180,7 @@ export default class ChartPlugin extends Plugin {
   async onload() {
     await this.loadSettings();
 
-    this.renderer = new Renderer(this);
     setHtmlSanitizer(sanitizeHTMLToDom);
-    setTimelineYamlParser(parseYaml);
 
     // Expose lazily loaded Plot and D3 modules as promises.
     Object.defineProperty(window, 'Plot', {
@@ -197,8 +203,10 @@ export default class ChartPlugin extends Plugin {
         });
       },
     });
-    window.renderChart = async (data: unknown, el: HTMLElement) =>
-      await this.renderer.renderRaw(data, el);
+    window.renderChart = async (data: unknown, el: HTMLElement) => {
+      const renderer = await this.getRenderer();
+      return await renderer.renderRaw(data, el);
+    };
 
     this.registerMarkdownPostProcessor((el: HTMLElement, _ctx: MarkdownPostProcessorContext) => {
       processSubscriptSuperscript(el);
@@ -213,17 +221,19 @@ export default class ChartPlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor(
       'advanced-chart',
       async (data: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+        const renderer = await this.getRenderer();
         try {
           const parsed = JSON.parse(data) as unknown;
-          await this.renderer.renderRaw(parsed, el, ctx?.sourcePath ?? '');
+          await renderer.renderRaw(parsed, el, ctx?.sourcePath ?? '');
         } catch {
-          await this.renderer.renderRaw(data, el, ctx?.sourcePath ?? '');
+          await renderer.renderRaw(data, el, ctx?.sourcePath ?? '');
         }
       }
     );
 
     const renderJsChart = async (code: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      await this.renderer.renderPlotJs(code, el, ctx);
+      const renderer = await this.getRenderer();
+      await renderer.renderPlotJs(code, el, ctx);
     };
 
     this.registerMarkdownCodeBlockProcessor('plot', renderJsChart);
@@ -231,29 +241,50 @@ export default class ChartPlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor('observableplot', renderJsChart);
 
     const renderAbc = async (source: string, el: HTMLElement) => {
+      const { renderAbcBlock } = await import('./abcRenderer');
       await renderAbcBlock(source, el);
     };
     this.registerMarkdownCodeBlockProcessor('abc', renderAbc);
     this.registerMarkdownCodeBlockProcessor('abcjs', renderAbc);
 
     const renderMap = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      const { renderMapBlock } = await import('./mapRenderer');
       await renderMapBlock(source, el, ctx);
     };
     this.registerMarkdownCodeBlockProcessor('map', renderMap);
     this.registerMarkdownCodeBlockProcessor('leaflet', renderMap);
 
-    const renderTimeline = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      return renderTimelineBlock(source, el, ctx, this.app);
+    const renderTimeline = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      const { renderTimelineBlock, setTimelineYamlParser } = await import('./timelineRenderer');
+      setTimelineYamlParser(parseYaml);
+      return await renderTimelineBlock(source, el, ctx, this.app);
     };
     this.registerMarkdownCodeBlockProcessor('timeline', renderTimeline);
     this.registerMarkdownCodeBlockProcessor('timeline-chart', renderTimeline);
     this.registerMarkdownCodeBlockProcessor('event-timeline', renderTimeline);
 
+    const openCreationHelperModal = async (view: MarkdownView): Promise<void> => {
+      const [{ CreationHelperModal }, renderer] = await Promise.all([
+        import('./ui/creationHelperModal'),
+        this.getRenderer(),
+      ]);
+      new CreationHelperModal(
+        this.app,
+        view,
+        this.settings,
+        renderer
+      ).open();
+    };
+
     // Defer non-critical UI setup (icons, commands, settings tab, editor menu event) until workspace is ready
     this.app.workspace.onLayoutReady(() => {
-      addIcons();
+      void import('./ui/icons').then(({ addIcons }) => {
+        addIcons();
+      });
 
-      this.addSettingTab(new ChartSettingTab(this.app, this));
+      void import('./ui/settingsTab').then(({ ChartSettingTab }) => {
+        this.addSettingTab(new ChartSettingTab(this.app, this));
+      });
 
       this.addCommand({
         id: 'creation-helper',
@@ -262,12 +293,7 @@ export default class ChartPlugin extends Plugin {
           const view = this.app.workspace.getActiveViewOfType(MarkdownView);
           if (view) {
             if (!checking) {
-              new CreationHelperModal(
-                this.app,
-                view,
-                this.settings,
-                this.renderer
-              ).open();
+              void openCreationHelperModal(view);
             }
             return true;
           }
@@ -290,7 +316,9 @@ export default class ChartPlugin extends Plugin {
             selection.split('|').length >= 2
           ) {
             if (!checking) {
-              void chartFromTable(editor, 'columns');
+              void import('./chartFromTable').then(({ chartFromTable }) =>
+                chartFromTable(editor, 'columns')
+              );
             }
             return true;
           }
@@ -312,7 +340,9 @@ export default class ChartPlugin extends Plugin {
             editor.getSelection().split('|').length >= 2
           ) {
             if (!checking) {
-              void chartFromTable(editor, 'rows');
+              void import('./chartFromTable').then(({ chartFromTable }) =>
+                chartFromTable(editor, 'rows')
+              );
             }
             return true;
           }
@@ -331,12 +361,7 @@ export default class ChartPlugin extends Plugin {
                   .setTitle('Insert Chart')
                   .setIcon('chart')
                   .onClick((_) => {
-                    new CreationHelperModal(
-                      this.app,
-                      view,
-                      this.settings,
-                      this.renderer
-                    ).open();
+                    void openCreationHelperModal(view);
                   });
               });
             }
