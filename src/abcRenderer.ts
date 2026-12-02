@@ -1,4 +1,5 @@
 import type { CursorControl, NoteTimingEvent, SynthObjectController, TuneObject } from 'abcjs';
+import { createSvgIcon as createSharedSvgIcon, setButtonIcon } from './shared/svgIcons';
 
 function getActiveDocument(): Document {
   if (typeof window === 'undefined') {
@@ -43,25 +44,11 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 function createSvgIcon(
   attrs: Record<string, string>,
   children: Array<{ tag: string; attrs: Record<string, string> }>
 ): SVGSVGElement {
-  const svg = getActiveDocument().createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('xmlns', SVG_NS);
-  for (const [k, v] of Object.entries(attrs)) {
-    svg.setAttribute(k, v);
-  }
-  for (const child of children) {
-    const el = getActiveDocument().createElementNS(SVG_NS, child.tag);
-    for (const [k, v] of Object.entries(child.attrs)) {
-      el.setAttribute(k, v);
-    }
-    svg.appendChild(el);
-  }
-  return svg;
+  return createSharedSvgIcon(getActiveDocument(), attrs, children);
 }
 
 function createPlayIcon(): SVGSVGElement {
@@ -107,10 +94,6 @@ function createDownloadIcon(): SVGSVGElement {
       { tag: 'line', attrs: { x1: '12', x2: '12', y1: '15', y2: '3' } },
     ]
   );
-}
-
-function setButtonIcon(btn: HTMLElement, iconEl: Node): void {
-  btn.replaceChildren(iconEl);
 }
 
 export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {

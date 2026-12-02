@@ -1,18 +1,9 @@
-import { createAdaptiveTickFormatter } from '../lib/timeline-utils';
-
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { createAdaptiveTickFormatter, formatEraYear, MONTH_NAMES } from '../lib/timeline-utils';
 
 export function formatDisplayDate(date: Date): string {
   if (!date || isNaN(date.getTime())) return '';
-  const year = date.getFullYear();
   const monthStr = MONTH_NAMES[date.getMonth()];
-  if (year < 0) {
-    return `${monthStr} ${Math.abs(year)} BC`;
-  }
-  if (year < 1000) {
-    return `${monthStr} ${year} AD`;
-  }
-  return `${monthStr} ${year}`;
+  return `${monthStr} ${formatEraYear(date.getFullYear())}`;
 }
 
 export function formatTimelineTick(
@@ -32,10 +23,7 @@ export function formatTimelineTick(
   }
 
   if (!intervalMs || isNaN(intervalMs)) {
-    const year = dateVal.getFullYear();
-    if (year < 0) return `${Math.abs(year)} BC`;
-    if (year < 1000) return `${year} AD`;
-    return String(year);
+    return formatEraYear(dateVal.getFullYear());
   }
 
   const formatter = createAdaptiveTickFormatter(intervalMs);

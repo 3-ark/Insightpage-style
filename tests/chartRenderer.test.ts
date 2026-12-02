@@ -267,8 +267,11 @@ void test('line chart best fit handles string labels without NaN values', async 
   const ChartPlugin = PluginModule.default;
 
   const plugin = new ChartPlugin(mockApp as any, {} as any);
+  let processedData: any = null;
   plugin.renderer = {
-    renderFromYaml: async (_data: any) => {},
+    renderFromYaml: async (data: any) => {
+      processedData = data;
+    },
   } as any;
 
   const container = document.createElement('div');
@@ -281,11 +284,6 @@ series:
   - title: Revenue
     data: [100, 200, 300, 400]
 `;
-
-  let processedData: any = null;
-  plugin.renderer.renderFromYaml = async (data: any) => {
-    processedData = data;
-  };
 
   await plugin.postprocessor(yamlString, container, {} as any);
 

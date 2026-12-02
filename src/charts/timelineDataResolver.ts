@@ -1,17 +1,14 @@
 import type { App, BlockCache, MarkdownPostProcessorContext, TFile } from 'obsidian';
 import * as obsidian from 'obsidian';
+import { isRecord } from 'src/shared/typeGuards';
+import { parseMarkdownTableRows } from 'src/shared/tableParser';
 import {
   parseTimelineConfig,
-  parseMarkdownTableRows,
   mapRawRowsToTimelineData,
   type ParsedTimelineData,
 } from './timelineParser';
 import { parseCsvOrTsv } from './tabularDataParser';
 import { createCustomFetch, toTFile } from './customFetch';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export async function resolveTimelineData(
   code: string,

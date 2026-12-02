@@ -1,5 +1,6 @@
 import { MarkdownRenderChild, parseYaml } from 'obsidian';
 import type { MarkdownPostProcessorContext } from 'obsidian';
+import { isRecord } from './shared/typeGuards';
 import { renderError } from './util';
 
 let _leaflet: typeof import('leaflet') | null = null;
@@ -33,10 +34,6 @@ export function setLeaflet(val: typeof import('leaflet')): void {
 }
 
 type MapConfig = Record<string, unknown>;
-
-function isRecord(value: unknown): value is MapConfig {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function parseMapYaml(source: string): MapConfig {
   const parsed = parseYaml(source) as unknown;

@@ -6,14 +6,11 @@ import {
   rowsToTableData,
   coerceTableRow,
 } from 'src/chartFromTable';
-import { parseMarkdownTableRows } from './timelineParser';
+import { isRecord } from 'src/shared/typeGuards';
+import { parseMarkdownTableRows } from 'src/shared/tableParser';
 import { parseCsvOrTsv } from './tabularDataParser';
 import { toTFile, createCustomFetch } from './customFetch';
 import type Renderer from '../chartRenderer';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function toLayout(value: unknown): 'columns' | 'rows' {
   return value === 'rows' ? 'rows' : 'columns';

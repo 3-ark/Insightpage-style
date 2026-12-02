@@ -1,22 +1,10 @@
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { createSvgIcon, setButtonIcon } from '../shared/svgIcons';
 
 export function createTlSvgIcon(
   attrs: Record<string, string>,
   children: Array<{ tag: string; attrs: Record<string, string> }>
 ): SVGSVGElement {
-  const svg = activeDocument.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('xmlns', SVG_NS);
-  for (const [k, v] of Object.entries(attrs)) {
-    svg.setAttribute(k, v);
-  }
-  for (const child of children) {
-    const el = activeDocument.createElementNS(SVG_NS, child.tag);
-    for (const [k, v] of Object.entries(child.attrs)) {
-      el.setAttribute(k, v);
-    }
-    svg.appendChild(el);
-  }
-  return svg;
+  return createSvgIcon(activeDocument, attrs, children);
 }
 
 export function createTlDownloadIcon(): SVGSVGElement {
@@ -30,6 +18,4 @@ export function createTlDownloadIcon(): SVGSVGElement {
   );
 }
 
-export function setTlButtonIcon(btn: HTMLElement, iconEl: Node): void {
-  btn.replaceChildren(iconEl);
-}
+export { setButtonIcon as setTlButtonIcon };
