@@ -53,3 +53,36 @@ export function renderError(error: unknown, el: HTMLElement) {
         el.appendChild(errorEl);
     }
 }
+
+export function createChartContainer(
+    yaml: { title?: unknown; chartTitle?: unknown; subtitle?: unknown },
+    textColor: string
+): HTMLDivElement {
+    const container = createDiv({ cls: 'chart-relative-container' });
+    const title = yaml.title ?? yaml.chartTitle;
+    if (title) {
+        const titleEl = createEl('h2', { cls: 'chart-heading-title' });
+        titleEl.textContent = String(title);
+        titleEl.style.color = textColor;
+        container.appendChild(titleEl);
+    }
+    if (yaml.subtitle) {
+        const subEl = createEl('h3', { cls: 'chart-heading-subtitle' });
+        subEl.textContent = String(yaml.subtitle);
+        subEl.style.color = textColor;
+        container.appendChild(subEl);
+    }
+    return container;
+}
+
+export function appendChartCaption(
+    container: HTMLElement,
+    caption: unknown,
+    textColor: string
+): void {
+    if (!caption) return;
+    const capEl = createDiv({ cls: 'chart-caption-text' });
+    capEl.textContent = String(caption);
+    capEl.style.color = textColor;
+    container.appendChild(capEl);
+}

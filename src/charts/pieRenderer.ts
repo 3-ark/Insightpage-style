@@ -1,4 +1,6 @@
 import { bindPlotStyleTooltip } from './tooltip';
+import { getD3, getLoadedD3 } from './plotInstance';
+import { createChartContainer, appendChartCaption } from '../util';
 
 export interface ChartDataPoint {
   x: unknown;
@@ -24,30 +26,10 @@ export async function renderPieChart(
   baseColors: string[],
   gridColor: string,
   textColor: string,
-  widthStr: string,
-  getD3: () => Promise<typeof import('d3')>
+  widthStr: string
 ) {
   const type = String(yaml.type ?? 'bar').trim().toLowerCase();
-  const container = createDiv({ cls: 'chart-relative-container' });
-
-  // Unified Title, Subtitle, Caption support matching figure[class*="plot"] styling
-  const title = yaml.title ?? yaml.chartTitle;
-  const subtitle = yaml.subtitle;
-  const caption = yaml.caption;
-
-  if (title) {
-    const titleEl = createEl('h2', { cls: 'chart-heading-title' });
-    titleEl.textContent = String(title);
-    titleEl.style.color = textColor;
-    container.appendChild(titleEl);
-  }
-
-  if (subtitle) {
-    const subEl = createEl('h3', { cls: 'chart-heading-subtitle' });
-    subEl.textContent = String(subtitle);
-    subEl.style.color = textColor;
-    container.appendChild(subEl);
-  }
+  const container = createChartContainer(yaml, textColor);
 
   const svgNs = 'http://www.w3.org/2000/svg';
   const size = 300;
@@ -64,7 +46,7 @@ export async function renderPieChart(
         seriesIndex: 0,
       }));
 
-  const d3Inst = await getD3();
+  const d3Inst = getLoadedD3() ?? await getD3();
   const pie = d3Inst.pie<ChartDataPoint>()
     .value((d) => Math.max(0, d.y))
     .sort(null);
@@ -129,12 +111,7 @@ export async function renderPieChart(
     container.appendChild(legendDiv);
   }
 
-  if (caption) {
-    const capEl = createDiv({ cls: 'chart-caption-text' });
-    capEl.textContent = String(caption);
-    capEl.style.color = textColor;
-    container.appendChild(capEl);
-  }
+  appendChartCaption(container, yaml.caption, textColor);
 
   return { plotOptions: null, customElement: container, width: widthStr };
 }

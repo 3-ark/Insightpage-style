@@ -220,13 +220,13 @@ export async function prepareChartDataset(
 
   // Custom SVG rendering for Pie / Doughnut / Donut
   if (type === 'pie' || type === 'doughnut' || type === 'donut') {
-    return await renderPieChart(yaml, dataPoints, labels, baseColors, gridColor, textColor, widthStr, getD3);
+    return await renderPieChart(yaml, dataPoints, labels, baseColors, gridColor, textColor, widthStr);
   }
 
   // Custom SVG rendering for Radar / PolarArea
   if (type === 'radar' || type === 'polararea' || type === 'polar_area') {
     const innerColors = await generateInnerColors(baseColors, transparency);
-    return await renderRadarChart(yaml, dataPoints, labels, baseColors, innerColors, gridColor, textColor, widthStr, getD3);
+    return await renderRadarChart(yaml, dataPoints, labels, baseColors, innerColors, gridColor, textColor, widthStr);
   }
 
   // Custom SVG rendering for Sankey
