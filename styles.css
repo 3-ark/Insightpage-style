@@ -128,11 +128,11 @@ g[aria-label="tip"] text {
 
 /* Comment Callout & Footnote Popover Styles */
 .comment-callout-wrapper {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  display: inline !important;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: inline;
 }
 
 .comment-callout-container {
