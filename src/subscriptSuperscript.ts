@@ -18,13 +18,21 @@ export interface ScriptDecorationRange {
   tagName: 'sub' | 'sup';
 }
 
+const FENCE_START_REGEX = /^ {0,3}(`{3,}|~{3,})/;
+const INLINE_CODE_REGEX = /(`+)(.*?)\1/g;
+
 export function findSubscriptSuperscriptRanges(source: string): ScriptDecorationRange[] {
+  // Fast-path: skip line splitting, fence tracking, and regexes when no script markers exist.
+  if (!source.includes('^') && !source.includes('~')) {
+    return [];
+  }
+
   const ranges: ScriptDecorationRange[] = [];
   let fencedCode: { marker: string; length: number } | undefined;
   let lineOffset = 0;
 
   for (const line of source.split('\n')) {
-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    const fence = line.match(FENCE_START_REGEX);
     if (fencedCode) {
       if (
         fence &&
@@ -44,19 +52,28 @@ export function findSubscriptSuperscriptRanges(source: string): ScriptDecoration
       continue;
     }
 
+    const hasCaret = line.includes('^');
+    const hasTilde = line.includes('~');
+    if (!hasCaret && !hasTilde) {
+      lineOffset += line.length + 1;
+      continue;
+    }
+
     const inlineCodeRanges: Array<[number, number]> = [];
-    const inlineCodePattern = /(`+)(.*?)\1/g;
-    let inlineCodeMatch: RegExpExecArray | null;
-    while ((inlineCodeMatch = inlineCodePattern.exec(line)) !== null) {
-      let slashCount = 0;
-      for (let i = inlineCodeMatch.index - 1; i >= 0 && line[i] === '\\'; i--) {
-        slashCount++;
-      }
-      if (slashCount % 2 === 0) {
-        inlineCodeRanges.push([
-          inlineCodeMatch.index,
-          inlineCodeMatch.index + inlineCodeMatch[0].length,
-        ]);
+    if (line.includes('`')) {
+      INLINE_CODE_REGEX.lastIndex = 0;
+      let inlineCodeMatch: RegExpExecArray | null;
+      while ((inlineCodeMatch = INLINE_CODE_REGEX.exec(line)) !== null) {
+        let slashCount = 0;
+        for (let i = inlineCodeMatch.index - 1; i >= 0 && line[i] === '\\'; i--) {
+          slashCount++;
+        }
+        if (slashCount % 2 === 0) {
+          inlineCodeRanges.push([
+            inlineCodeMatch.index,
+            inlineCodeMatch.index + inlineCodeMatch[0].length,
+          ]);
+        }
       }
     }
 
@@ -93,8 +110,12 @@ export function findSubscriptSuperscriptRanges(source: string): ScriptDecoration
       }
     };
 
-    addRanges(new RegExp(SUPERSCRIPT_REGEX), 'sup');
-    addRanges(new RegExp(SUBSCRIPT_REGEX), 'sub');
+    if (hasCaret) {
+      addRanges(SUPERSCRIPT_REGEX, 'sup');
+    }
+    if (hasTilde) {
+      addRanges(SUBSCRIPT_REGEX, 'sub');
+    }
     lineOffset += line.length + 1;
   }
 
