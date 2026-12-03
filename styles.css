@@ -280,8 +280,8 @@ g[aria-label="tip"] text {
 }
 
 .abcjs-highlight {
-  fill: var(--interactive-accent, #3b82f6) !important;
-  stroke: var(--interactive-accent, #3b82f6) !important;
+  fill: var(--interactive-accent, #3b82f6);
+  stroke: var(--interactive-accent, #3b82f6);
 }
 
 .abcjs-controls-bar {
