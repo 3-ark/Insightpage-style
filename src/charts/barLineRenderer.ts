@@ -12,7 +12,7 @@ import {
   resolveFillConfig,
   resolveLabelConfig,
 } from './chartConfig';
-import { getPlot, getD3, getLoadedPlot } from './plotInstance';
+import { getPlot, getLoadedPlot } from './plotInstance';
 
 export interface PreparedChart {
   plotOptions: Plot.PlotOptions | null;

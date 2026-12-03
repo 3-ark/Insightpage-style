@@ -27,8 +27,8 @@ importers:
         specifier: ^1.9.4
         version: 1.9.4
       svelte:
-        specifier: ^5.59.2
-        version: 5.59.2(@typescript-eslint/types@8.74.0)
+        specifier: ^5.60.0
+        version: 5.60.0(@typescript-eslint/types@8.74.0)
       vanilla-picker:
         specifier: ^2.12.3
         version: 2.12.3
@@ -65,7 +65,7 @@ importers:
         version: 0.28.2
       esbuild-svelte:
         specifier: ^0.9.5
-        version: 0.9.5(esbuild@0.28.2)(svelte@5.59.2(@typescript-eslint/types@8.74.0))
+        version: 0.9.5(esbuild@0.28.2)(svelte@5.60.0(@typescript-eslint/types@8.74.0))
       eslint:
         specifier: ^10.16.0
         version: 10.16.0
@@ -76,17 +76,17 @@ importers:
         specifier: ^31.0.1
         version: 31.0.1
       obsidian:
-        specifier: ^1.14.4
-        version: 1.14.4(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)
+        specifier: ^1.16.0
+        version: 1.16.0(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)
       rollup:
         specifier: ^4.69.3
         version: 4.69.3
       rollup-plugin-svelte:
         specifier: ^7.2.3
-        version: 7.2.3(rollup@4.69.3)(svelte@5.59.2(@typescript-eslint/types@8.74.0))
+        version: 7.2.3(rollup@4.69.3)(svelte@5.60.0(@typescript-eslint/types@8.74.0))
       svelte-preprocess:
-        specifier: ^6.0.5
-        version: 6.0.5(svelte@5.59.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
+        specifier: ^6.0.6
+        version: 6.0.6(svelte@5.60.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1714,8 +1714,8 @@ packages:
     resolution: {integrity: sha512-gXah6aZrcUxjWg2zR2MwouP2eHlCBzdV4pygudehaKXSGW4v2AsRQUK+lwwXhii6KFZcunEnmSUoYp5CXibxtA==}
     engines: {node: '>= 0.4'}
 
-  obsidian@1.14.4:
-    resolution: {integrity: sha512-Kyo+5t0wFW2On5irLOPrgtwWDnaJsvE9n/P1OVvdPytx+NqeHJXvxVqADNOqLp9bU1+I64B6i+dHb0fxR/ss3w==}
+  obsidian@1.16.0:
+    resolution: {integrity: sha512-kMnyIP3t1QrxUNyQVqs3hrobUS5cD1HJHPeK9pZBez+oY1Th6zYZ2/tgrE9etSURpmam76YBWGbhwU9lubHqJA==}
     peerDependencies:
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.43.13
@@ -1931,8 +1931,8 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  svelte-preprocess@6.0.5:
-    resolution: {integrity: sha512-sgwew5yV/2eMeQobIWgAxCNarKwiTUDIc3siAUbq3sp0G6ONtzk0W+wJihMdqjbYb3iGU3ubpGv0usnnuXT3qg==}
+  svelte-preprocess@6.0.6:
+    resolution: {integrity: sha512-LPHkzQFTATAgUG954hJmNYrfG1Yt6jV8pR4QAx1fCK2ATZKbedopInM4htHw/Aow+x37spXSAKSKRWubVBGvtQ==}
     engines: {node: '>= 18.0.0'}
     peerDependencies:
       '@babel/core': ^7.10.2
@@ -1943,7 +1943,7 @@ packages:
       pug: ^3.0.0
       sass: ^1.26.8
       stylus: '>=0.55'
-      sugarss: ^2.0.0 || ^3.0.0 || ^4.0.0
+      sugarss: ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0
       svelte: ^4.0.0 || ^5.0.0-next.100 || ^5.0.0
       typescript: ^5.0.0 || ^6.0.0
     peerDependenciesMeta:
@@ -1968,8 +1968,8 @@ packages:
       typescript:
         optional: true
 
-  svelte@5.59.2:
-    resolution: {integrity: sha512-XsSgJYzoRJ1GfD5IOJorwRy77eIEv8I1p+3wDQGkDIEbVd8BFXCy4PTQ8diPtuazRRHq6IWidBg2m3rDrqNtcA==}
+  svelte@5.60.0:
+    resolution: {integrity: sha512-bDTfmx+ShVS/q+spRLZ5DEHGzdOivIMlWzapnDO/SonFmL5QhRPhs6E/RsnkIyjLYwFCctXlre0uFLFUQGoKmQ==}
     engines: {node: '>=18'}
 
   tapable@2.3.4:
@@ -3217,11 +3217,11 @@ snapshots:
       is-date-object: 1.1.0
       is-symbol: 1.1.1
 
-  esbuild-svelte@0.9.5(esbuild@0.28.2)(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
+  esbuild-svelte@0.9.5(esbuild@0.28.2)(svelte@5.60.0(@typescript-eslint/types@8.74.0)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       esbuild: 0.28.2
-      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.0(@typescript-eslint/types@8.74.0)
 
   esbuild@0.28.2:
     optionalDependencies:
@@ -3900,7 +3900,7 @@ snapshots:
       define-properties: 1.2.1
       es-object-atoms: 1.1.2
 
-  obsidian@1.14.4(@codemirror/state@6.7.6)(@codemirror/view@6.44.2):
+  obsidian@1.16.0(@codemirror/state@6.7.6)(@codemirror/view@6.44.2):
     dependencies:
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.2
@@ -4011,12 +4011,12 @@ snapshots:
 
   robust-predicates@3.0.3: {}
 
-  rollup-plugin-svelte@7.2.3(rollup@4.69.3)(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
+  rollup-plugin-svelte@7.2.3(rollup@4.69.3)(svelte@5.60.0(@typescript-eslint/types@8.74.0)):
     dependencies:
       '@rollup/pluginutils': 4.2.1
       resolve.exports: 2.0.4
       rollup: 4.69.3
-      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.0(@typescript-eslint/types@8.74.0)
 
   rollup@4.69.3:
     dependencies:
@@ -4197,13 +4197,13 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  svelte-preprocess@6.0.5(svelte@5.59.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
+  svelte-preprocess@6.0.6(svelte@5.60.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
     dependencies:
-      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.60.0(@typescript-eslint/types@8.74.0)
     optionalDependencies:
       typescript: 6.0.3
 
-  svelte@5.59.2(@typescript-eslint/types@8.74.0):
+  svelte@5.60.0(@typescript-eslint/types@8.74.0):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
