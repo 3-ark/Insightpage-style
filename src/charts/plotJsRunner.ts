@@ -1,4 +1,4 @@
-import type { App, TFile } from 'obsidian';
+import type { App } from 'obsidian';
 import * as obsidian from 'obsidian';
 import { isRecord } from 'src/shared/typeGuards';
 import { extractTablesFromMarkdown, extractTablesFromDom } from 'src/chartFromTable';
@@ -130,7 +130,7 @@ export async function executePlotJs(
     explicitTableRef = explicitTableRef.slice(hashIdx + 1).trim();
   }
 
-  const targetFile = resolveTargetMarkdownFile(app, explicitFileRef, sourcePath);
+  const targetFile = resolveTargetMarkdownFile(app, explicitFileRef ?? '', sourcePath);
 
   if (targetFile) {
     if (onFileReferenced) onFileReferenced(targetFile.path);

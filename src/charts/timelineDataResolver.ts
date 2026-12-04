@@ -1,4 +1,4 @@
-import type { App, BlockCache, MarkdownPostProcessorContext, TFile } from 'obsidian';
+import type { App, BlockCache, MarkdownPostProcessorContext } from 'obsidian';
 import * as obsidian from 'obsidian';
 import { isRecord } from 'src/shared/typeGuards';
 import { parseMarkdownTableRows } from 'src/shared/tableParser';
