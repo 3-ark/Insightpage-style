@@ -1,17 +1,14 @@
 import type { App, TFile } from 'obsidian';
 import * as obsidian from 'obsidian';
+import { isRecord } from 'src/shared/typeGuards';
 import { extractTablesFromMarkdown, extractTablesFromDom } from 'src/chartFromTable';
-import { toTFile, createCustomFetch } from './customFetch';
+import { createCustomFetch, resolveTargetMarkdownFile } from './customFetch';
 import { getPlot, getD3, getLoadedPlot, getLoadedD3 } from './plotInstance';
 
 type AsyncFunctionConstructor = new (...args: string[]) => (...args: unknown[]) => Promise<unknown>;
 
 interface WindowWithDisplay extends Window {
   display?: (value: unknown) => unknown;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 const AsyncFunction = (
@@ -133,25 +130,7 @@ export async function executePlotJs(
     explicitTableRef = explicitTableRef.slice(hashIdx + 1).trim();
   }
 
-  let targetFile: TFile | null = null;
-
-  if (app) {
-    if (explicitFileRef) {
-      if (app.metadataCache?.getFirstLinkpathDest) {
-        targetFile = toTFile(app.metadataCache.getFirstLinkpathDest(explicitFileRef, sourcePath));
-      }
-      if (!targetFile && app.vault?.getAbstractFileByPath) {
-        targetFile = toTFile(app.vault.getAbstractFileByPath(
-          explicitFileRef.endsWith('.md') ? explicitFileRef : `${explicitFileRef}.md`
-        ));
-      }
-    } else if (sourcePath && app.vault?.getAbstractFileByPath) {
-      targetFile = toTFile(app.vault.getAbstractFileByPath(sourcePath));
-    }
-    if (!targetFile && app.workspace?.getActiveFile) {
-      targetFile = toTFile(app.workspace.getActiveFile());
-    }
-  }
+  const targetFile = resolveTargetMarkdownFile(app, explicitFileRef, sourcePath);
 
   if (targetFile) {
     if (onFileReferenced) onFileReferenced(targetFile.path);

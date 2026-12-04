@@ -1,4 +1,5 @@
 import type * as Plot from '@observablehq/plot';
+import { isRecord } from 'src/shared/typeGuards';
 
 import type { MarkLineConfig, TrendlineConfig } from './chartConfig';
 import {
@@ -43,7 +44,7 @@ function asChartConfig(value: unknown): ChartConfig {
 
 function asDataRows(value: unknown): DataRow[] {
   return Array.isArray(value)
-    ? value.filter((row): row is DataRow => typeof row === 'object' && row !== null && !Array.isArray(row))
+    ? value.filter(isRecord)
     : [];
 }
 

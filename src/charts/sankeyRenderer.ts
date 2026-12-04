@@ -1,3 +1,4 @@
+import { isRecord } from 'src/shared/typeGuards';
 import { bindPlotStyleTooltip } from './tooltip';
 
 let sankeyGradCounter = 0;
@@ -5,9 +6,7 @@ let sankeyGradCounter = 0;
 type ChartConfig = Record<string, unknown>;
 
 function asChartConfig(value: unknown): ChartConfig {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as ChartConfig
-    : {};
+  return isRecord(value) ? value : {};
 }
 
 function asString(value: unknown): string | undefined {
@@ -15,7 +14,7 @@ function asString(value: unknown): string | undefined {
 }
 
 function asStringRecord(value: unknown): Record<string, string> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  if (!isRecord(value)) return {};
   const result: Record<string, string> = {};
   Object.entries(value).forEach(([key, item]) => {
     if (typeof item === 'number' || typeof item === 'string') {
