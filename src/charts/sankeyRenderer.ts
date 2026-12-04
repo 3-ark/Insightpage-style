@@ -1,4 +1,6 @@
 import { isRecord } from 'src/shared/typeGuards';
+import { createChartContainer, appendChartCaption } from '../util';
+import { asString, asStringRecord, asNumberRecord } from './chartConfig';
 import { bindPlotStyleTooltip } from './tooltip';
 
 let sankeyGradCounter = 0;
@@ -9,34 +11,6 @@ function asChartConfig(value: unknown): ChartConfig {
   return isRecord(value) ? value : {};
 }
 
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function asStringRecord(value: unknown): Record<string, string> {
-  if (!isRecord(value)) return {};
-  const result: Record<string, string> = {};
-  Object.entries(value).forEach(([key, item]) => {
-    if (typeof item === 'number' || typeof item === 'string') {
-      result[key] = String(item);
-    }
-  });
-  return result;
-}
-
-function asNumberRecord(value: unknown): Record<string, number> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
-  const result: Record<string, number> = {};
-  Object.entries(value).forEach(([key, item]) => {
-    if (typeof item === 'number' && isFinite(item)) {
-      result[key] = item;
-    } else if (typeof item === 'string' && item.trim() !== '' && isFinite(Number(item))) {
-      result[key] = Number(item);
-    }
-  });
-  return result;
-}
-
 export function renderSankeyChart(
   yaml: unknown,
   rawSeries: unknown[],
@@ -45,26 +19,8 @@ export function renderSankeyChart(
   widthStr: string
 ) {
   const config = asChartConfig(yaml);
-  const container = createDiv({ cls: 'chart-relative-container' });
-
-  // Unified Title, Subtitle, Caption support
-  const title = asString(config.title) ?? asString(config.chartTitle);
-  const subtitle = asString(config.subtitle);
+  const container = createChartContainer(config, textColor);
   const caption = asString(config.caption);
-
-  if (title) {
-    const titleEl = createEl('h2', { cls: 'chart-heading-title' });
-    titleEl.textContent = String(title);
-    titleEl.style.color = textColor;
-    container.appendChild(titleEl);
-  }
-
-  if (subtitle) {
-    const subEl = createEl('h3', { cls: 'chart-heading-subtitle' });
-    subEl.textContent = String(subtitle);
-    subEl.style.color = textColor;
-    container.appendChild(subEl);
-  }
 
   const explicitLabels: string[] = Array.isArray(config.labels)
     ? config.labels.filter((label): label is string => typeof label === 'string')
@@ -426,12 +382,7 @@ export function renderSankeyChart(
 
   container.appendChild(svg);
 
-  if (caption) {
-    const capEl = createDiv({ cls: 'chart-caption-text' });
-    capEl.textContent = String(caption);
-    capEl.style.color = textColor;
-    container.appendChild(capEl);
-  }
+  appendChartCaption(container, caption, textColor);
 
   return { plotOptions: null, customElement: container, width: widthStr };
 }

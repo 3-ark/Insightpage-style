@@ -86,3 +86,30 @@ export function appendChartCaption(
     capEl.style.color = textColor;
     container.appendChild(capEl);
 }
+
+/**
+ * Appends a chart legend container with color swatches and labels.
+ */
+export function appendChartLegend(
+    container: HTMLElement,
+    items: Array<{ label: string; color: string }>,
+    textColor: string
+): void {
+    if (items.length === 0) return;
+    const legendDiv = createDiv({ cls: 'chart-legend-container' });
+    legendDiv.style.color = textColor;
+
+    for (const item of items) {
+        const itemDiv = createDiv({ cls: 'chart-legend-item' });
+        const swatch = createSpan({ cls: 'chart-legend-swatch' });
+        swatch.style.backgroundColor = item.color;
+        const textSpan = createSpan();
+        textSpan.textContent = item.label;
+
+        itemDiv.appendChild(swatch);
+        itemDiv.appendChild(textSpan);
+        legendDiv.appendChild(itemDiv);
+    }
+
+    container.appendChild(legendDiv);
+}

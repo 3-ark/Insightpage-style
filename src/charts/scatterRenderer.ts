@@ -3,6 +3,7 @@ import { isRecord } from 'src/shared/typeGuards';
 
 import type { MarkLineConfig, TrendlineConfig } from './chartConfig';
 import {
+  asString,
   isLogScale,
   extractMarkLines,
   buildPlotMarkLines,
@@ -46,10 +47,6 @@ function asDataRows(value: unknown): DataRow[] {
   return Array.isArray(value)
     ? value.filter(isRecord)
     : [];
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
 }
 
 function asUnknownArray(value: unknown): unknown[] {

@@ -1,6 +1,6 @@
 import { bindPlotStyleTooltip } from './tooltip';
 import { getD3, getLoadedD3 } from './plotInstance';
-import { createChartContainer, appendChartCaption } from '../util';
+import { createChartContainer, appendChartCaption, appendChartLegend } from '../util';
 
 export interface ChartDataPoint {
   x: unknown;
@@ -89,26 +89,16 @@ export async function renderPieChart(
 
   // Legend
   if (yaml.legend !== false) {
-    const legendDiv = createDiv({ cls: 'chart-legend-container' });
-    legendDiv.style.color = textColor;
-
     const legendItems = dataPoints.length ? dataPoints : labels.map((l) => ({ x: l, series: '' }));
     const hasMultipleSeries = dataPoints.some((d) => d.seriesIndex > 0);
-
-    legendItems.forEach((item, idx) => {
-      const itemDiv = createDiv({ cls: 'chart-legend-item' });
-
-      const swatch = createSpan({ cls: 'chart-legend-swatch' });
-      swatch.style.backgroundColor = baseColors[idx % baseColors.length];
-
-      const textSpan = createSpan();
-      textSpan.textContent = hasMultipleSeries && item.series ? `${String(item.x)} (${item.series})` : String(item.x);
-
-      itemDiv.appendChild(swatch);
-      itemDiv.appendChild(textSpan);
-      legendDiv.appendChild(itemDiv);
-    });
-    container.appendChild(legendDiv);
+    appendChartLegend(
+      container,
+      legendItems.map((item, idx) => ({
+        label: hasMultipleSeries && item.series ? `${String(item.x)} (${item.series})` : String(item.x),
+        color: baseColors[idx % baseColors.length],
+      })),
+      textColor
+    );
   }
 
   appendChartCaption(container, yaml.caption, textColor);

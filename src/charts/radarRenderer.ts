@@ -1,7 +1,7 @@
 import { bindPlotStyleTooltip } from './tooltip';
 import type { ChartDataPoint } from './pieRenderer';
 import { getD3, getLoadedD3 } from './plotInstance';
-import { createChartContainer, appendChartCaption } from '../util';
+import { createChartContainer, appendChartCaption, appendChartLegend } from '../util';
 
 export interface RadarChartConfig {
   type?: string;
@@ -204,42 +204,17 @@ export async function renderRadarChart(
 
   // Legend
   if (yaml.legend !== false && seriesMap.size > 0) {
-    const legendDiv = createDiv({ cls: 'chart-legend-container' });
-    legendDiv.style.color = textColor;
-
-    if (isSingleSeriesPolarArea) {
-      // For single top-category polar area chart, show each category in the legend
-      categoryLabels.forEach((label, lIdx) => {
-        const itemDiv = createDiv({ cls: 'chart-legend-item' });
-
-        const swatch = createSpan({ cls: 'chart-legend-swatch' });
-        swatch.style.backgroundColor = baseColors[lIdx % baseColors.length];
-
-        const textSpan = createSpan();
-        textSpan.textContent = String(label);
-
-        itemDiv.appendChild(swatch);
-        itemDiv.appendChild(textSpan);
-        legendDiv.appendChild(itemDiv);
-      });
-    } else {
-      let lIdx = 0;
-      seriesMap.forEach((_, name) => {
-        const itemDiv = createDiv({ cls: 'chart-legend-item' });
-
-        const swatch = createSpan({ cls: 'chart-legend-swatch' });
-        swatch.style.backgroundColor = baseColors[lIdx % baseColors.length];
-
-        const textSpan = createSpan();
-        textSpan.textContent = name;
-
-        itemDiv.appendChild(swatch);
-        itemDiv.appendChild(textSpan);
-        legendDiv.appendChild(itemDiv);
-        lIdx++;
-      });
-    }
-    container.appendChild(legendDiv);
+    const legendNames = isSingleSeriesPolarArea
+      ? categoryLabels.map((label) => String(label))
+      : Array.from(seriesMap.keys());
+    appendChartLegend(
+      container,
+      legendNames.map((label, lIdx) => ({
+        label,
+        color: baseColors[lIdx % baseColors.length],
+      })),
+      textColor
+    );
   }
 
   appendChartCaption(container, yaml.caption, textColor);
