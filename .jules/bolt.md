@@ -26,10 +26,6 @@
 **Learning:** Querying `container.getBoundingClientRect()`, `tooltip.offsetWidth`, and `tooltip.offsetHeight` on every `mousemove` event tick during interactive chart hover interactions forces repeated synchronous DOM layout reflows (layout thrashing). Caching the container rect and tooltip measurements on `mouseenter` (when tooltip text and display state are set) eliminates layout thrashing during continuous mouse movement across chart elements.
 **Action:** Always cache container bounding rects and tooltip dimensions on `mouseenter` and invalidate on `mouseleave` rather than querying layout properties inside high-frequency `mousemove` listeners.
 
-## 2025-10-08 - Cache Color Transparency Hex Conversions and Guard Post-Replacement innerHTML Reads
-**Learning:** Re-computing color opacity conversions with Chroma on every chart prep pass allocates new objects and hex strings repeatedly. In markdown post-processors, reading `container.innerHTML` after replacing text nodes forces full HTML serialization of new child DOM subtrees; guarding with `textContent.includes()` avoids DOM serialization when all delimiter matches were already replaced.
-**Action:** Cache Chroma color alpha hex conversions in an $O(1)$ `Map` and guard post-replacement `innerHTML` reads with `textContent` checks.
-
 ## 2025-10-09 - Avoid Array Re-Indexing and Chained Passes in Markdown Table Parsers
 **Learning:** In markdown table parsers, chaining `.split().map().filter()` creates multiple intermediate arrays, while calling `.shift()` on row cell arrays triggers $O(N)$ element re-indexing on every line. Evaluating separator row checks via `Array.prototype.every()` with inline regexes allocates function closures repeatedly. Direct line iteration with start/end cell index bounds and hoisted separator regexes eliminates array re-indexing and intermediate array allocations.
 **Action:** Use direct loop passes with index bounds for trimming boundary cells and hoist separator regexes when parsing text-based tables.

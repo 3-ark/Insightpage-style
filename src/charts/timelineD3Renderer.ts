@@ -336,30 +336,33 @@ export function renderTimelineD3Chart(
 
   needleG.append('line')
     .attr('class', 'needle-line')
-    .attr('y1', margin.top - 24)
+    .attr('y1', margin.top - 16)
     .attr('y2', margin.top + innerHeight + padding.top + 12)
     .attr('stroke', '#f97316')
-    .attr('stroke-width', 1.5);
+    .attr('stroke-width', 1)
+    .attr('stroke-opacity', 0.55);
 
   const needleBadgeG = needleG.append('g').attr('class', 'needle-badge');
 
   const needleBadgeRect = needleBadgeG.append('rect')
     .attr('class', 'needle-badge-rect')
-    .attr('y', margin.top - 38)
-    .attr('height', 22)
-    .attr('rx', 5)
-    .attr('fill', '#f97316')
-    .attr('stroke', '#c2410c')
+    .attr('y', margin.top - 34)
+    .attr('height', 18)
+    .attr('rx', 4)
+    .attr('fill', 'var(--background-primary, #ffffff)')
+    .attr('fill-opacity', 0.92)
+    .attr('stroke', '#f97316')
+    .attr('stroke-opacity', 0.45)
     .attr('stroke-width', 1);
 
   const needleBadgeText = needleBadgeG.append('text')
     .attr('class', 'needle-badge-text')
-    .attr('y', margin.top - 23)
+    .attr('y', margin.top - 21)
     .attr('text-anchor', 'middle')
     .attr('font-size', '11px')
-    .attr('font-weight', '700')
+    .attr('font-weight', '500')
     .attr('font-family', 'monospace')
-    .attr('fill', '#ffffff');
+    .attr('fill', '#ea580c');
 
   let rafNeedleId: number | null = null;
   let lastNeedleText = '';
@@ -393,7 +396,7 @@ export function renderTimelineD3Chart(
         needleBadgeTextNode.textContent = dateStr;
         const measuredWidth = typeof needleBadgeTextNode.getComputedTextLength === 'function' ? needleBadgeTextNode.getComputedTextLength() : 0;
         const textWidth = measuredWidth > 0 ? measuredWidth : dateStr.length * 7;
-        const badgeWidth = textWidth + 16;
+        const badgeWidth = textWidth + 12;
 
         if (needleBadgeRectNode) {
           needleBadgeRectNode.setAttribute('x', String(-badgeWidth / 2));

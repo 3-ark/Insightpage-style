@@ -1,4 +1,4 @@
-import type { App, BlockCache, MarkdownPostProcessorContext, TFile } from 'obsidian';
+import type { App, BlockCache, MarkdownPostProcessorContext } from 'obsidian';
 import * as obsidian from 'obsidian';
 import { isRecord } from 'src/shared/typeGuards';
 import { parseMarkdownTableRows } from 'src/shared/tableParser';
@@ -8,7 +8,7 @@ import {
   type ParsedTimelineData,
 } from './timelineParser';
 import { parseCsvOrTsv } from './tabularDataParser';
-import { createCustomFetch, toTFile } from './customFetch';
+import { createCustomFetch, resolveTargetMarkdownFile } from './customFetch';
 
 export async function resolveTimelineData(
   code: string,
@@ -60,25 +60,7 @@ export async function resolveTimelineData(
     }
     const caretId = '^' + cleanId;
 
-    let targetFile: TFile | null = null;
-
-    if (app) {
-      if (fileRef) {
-        if (app.metadataCache.getFirstLinkpathDest) {
-          targetFile = app.metadataCache.getFirstLinkpathDest(fileRef, ctx?.sourcePath || '');
-        }
-        if (!targetFile && app.vault.getAbstractFileByPath) {
-          targetFile = toTFile(
-            app.vault.getAbstractFileByPath(fileRef.endsWith('.md') ? fileRef : `${fileRef}.md`)
-          );
-        }
-      } else if (app.workspace) {
-        targetFile = app.workspace.getActiveFile?.() || null;
-        if (ctx?.sourcePath && app.vault.getAbstractFileByPath) {
-          targetFile = toTFile(app.vault.getAbstractFileByPath(ctx.sourcePath)) || targetFile;
-        }
-      }
-    }
+    const targetFile = resolveTargetMarkdownFile(app, fileRef, ctx?.sourcePath || '');
 
     if (targetFile && app?.vault?.cachedRead) {
       const fullText = await app.vault.cachedRead(targetFile);

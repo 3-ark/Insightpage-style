@@ -4,13 +4,10 @@ import {
   type RequestUrlParam,
   type RequestUrlResponse,
 } from 'obsidian';
+import { isRecord } from 'src/shared/typeGuards';
 
 interface ObsidianRequestModule {
   requestUrl: (request: RequestUrlParam | string) => Promise<RequestUrlResponse>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isTFileLike(item: unknown): item is TFile {
@@ -44,6 +41,36 @@ export function toTFile(item: unknown): TFile | null {
   if (typeof TFile === 'function' && item instanceof TFile) return item;
   if (isTFileLike(item)) return item;
   return null;
+}
+
+/**
+ * Resolves a markdown TFile from an optional file reference, falling back to sourcePath or the active file.
+ */
+export function resolveTargetMarkdownFile(
+  app: App | undefined,
+  fileRef: string,
+  sourcePath: string = ''
+): TFile | null {
+  if (!app) return null;
+  let targetFile: TFile | null = null;
+  if (fileRef) {
+    if (app.metadataCache?.getFirstLinkpathDest) {
+      targetFile = toTFile(app.metadataCache.getFirstLinkpathDest(fileRef, sourcePath));
+    }
+    if (!targetFile && app.vault?.getAbstractFileByPath) {
+      targetFile = toTFile(
+        app.vault.getAbstractFileByPath(fileRef.endsWith('.md') ? fileRef : `${fileRef}.md`)
+      );
+    }
+  } else {
+    if (sourcePath && app.vault?.getAbstractFileByPath) {
+      targetFile = toTFile(app.vault.getAbstractFileByPath(sourcePath));
+    }
+    if (!targetFile && app.workspace?.getActiveFile) {
+      targetFile = toTFile(app.workspace.getActiveFile());
+    }
+  }
+  return targetFile;
 }
 
 export function createCustomFetch(app: App | undefined, obsidianModule: unknown, sourcePath: string = '') {

@@ -1,4 +1,37 @@
 
+/**
+ * Coerces a string or number value to a string, returning undefined otherwise.
+ */
+export function asString(value: unknown): string | undefined {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+}
+
+/**
+ * Coerces an unknown object into a Record<string, string>.
+ */
+export function asStringRecord(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const str = asString(v);
+    if (str !== undefined) out[k] = str;
+  }
+  return out;
+}
+
+/**
+ * Coerces an unknown object into a Record<string, number> for finite numeric values.
+ */
+export function asNumberRecord(value: unknown): Record<string, number> {
+  if (!value || typeof value !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const num = Number(v);
+    if (Number.isFinite(num)) out[k] = num;
+  }
+  return out;
+}
+
 export interface MarkLineConfig {
   x?: number | string;
   y?: number | string;

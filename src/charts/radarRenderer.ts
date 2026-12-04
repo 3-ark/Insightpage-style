@@ -1,5 +1,7 @@
 import { bindPlotStyleTooltip } from './tooltip';
 import type { ChartDataPoint } from './pieRenderer';
+import { getD3, getLoadedD3 } from './plotInstance';
+import { createChartContainer, appendChartCaption, appendChartLegend } from '../util';
 
 export interface RadarChartConfig {
   type?: string;
@@ -22,30 +24,10 @@ export async function renderRadarChart(
   innerColors: string[],
   gridColor: string,
   textColor: string,
-  widthStr: string,
-  getD3: () => Promise<typeof import('d3')>
+  widthStr: string
 ) {
   const type = String(yaml.type ?? 'bar').trim().toLowerCase();
-  const container = createDiv({ cls: 'chart-relative-container' });
-
-  // Unified Title, Subtitle, Caption support
-  const title = yaml.title ?? yaml.chartTitle;
-  const subtitle = yaml.subtitle;
-  const caption = yaml.caption;
-
-  if (title) {
-    const titleEl = createEl('h2', { cls: 'chart-heading-title' });
-    titleEl.textContent = String(title);
-    titleEl.style.color = textColor;
-    container.appendChild(titleEl);
-  }
-
-  if (subtitle) {
-    const subEl = createEl('h3', { cls: 'chart-heading-subtitle' });
-    subEl.textContent = String(subtitle);
-    subEl.style.color = textColor;
-    container.appendChild(subEl);
-  }
+  const container = createChartContainer(yaml, textColor);
 
   const svgNs = 'http://www.w3.org/2000/svg';
   const size = 320;
@@ -69,7 +51,7 @@ export async function renderRadarChart(
   maxYVal = Math.max(maxYVal, 1);
   const effectiveMaxY = maxYVal === minYVal ? minYVal + 1 : maxYVal;
 
-  const d3Inst = await getD3();
+  const d3Inst = getLoadedD3() ?? await getD3();
   const rScale = d3Inst.scaleLinear().domain([minYVal, effectiveMaxY]).range([0, maxRadius]);
 
   const svg = activeDocument.createElementNS(svgNs, 'svg');
@@ -222,50 +204,20 @@ export async function renderRadarChart(
 
   // Legend
   if (yaml.legend !== false && seriesMap.size > 0) {
-    const legendDiv = createDiv({ cls: 'chart-legend-container' });
-    legendDiv.style.color = textColor;
-
-    if (isSingleSeriesPolarArea) {
-      // For single top-category polar area chart, show each category in the legend
-      categoryLabels.forEach((label, lIdx) => {
-        const itemDiv = createDiv({ cls: 'chart-legend-item' });
-
-        const swatch = createSpan({ cls: 'chart-legend-swatch' });
-        swatch.style.backgroundColor = baseColors[lIdx % baseColors.length];
-
-        const textSpan = createSpan();
-        textSpan.textContent = String(label);
-
-        itemDiv.appendChild(swatch);
-        itemDiv.appendChild(textSpan);
-        legendDiv.appendChild(itemDiv);
-      });
-    } else {
-      let lIdx = 0;
-      seriesMap.forEach((_, name) => {
-        const itemDiv = createDiv({ cls: 'chart-legend-item' });
-
-        const swatch = createSpan({ cls: 'chart-legend-swatch' });
-        swatch.style.backgroundColor = baseColors[lIdx % baseColors.length];
-
-        const textSpan = createSpan();
-        textSpan.textContent = name;
-
-        itemDiv.appendChild(swatch);
-        itemDiv.appendChild(textSpan);
-        legendDiv.appendChild(itemDiv);
-        lIdx++;
-      });
-    }
-    container.appendChild(legendDiv);
+    const legendNames = isSingleSeriesPolarArea
+      ? categoryLabels.map((label) => String(label))
+      : Array.from(seriesMap.keys());
+    appendChartLegend(
+      container,
+      legendNames.map((label, lIdx) => ({
+        label,
+        color: baseColors[lIdx % baseColors.length],
+      })),
+      textColor
+    );
   }
 
-  if (caption) {
-    const capEl = createDiv({ cls: 'chart-caption-text' });
-    capEl.textContent = String(caption);
-    capEl.style.color = textColor;
-    container.appendChild(capEl);
-  }
+  appendChartCaption(container, yaml.caption, textColor);
 
   return { plotOptions: null, customElement: container, width: widthStr };
 }

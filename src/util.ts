@@ -53,3 +53,63 @@ export function renderError(error: unknown, el: HTMLElement) {
         el.appendChild(errorEl);
     }
 }
+
+export function createChartContainer(
+    yaml: { title?: unknown; chartTitle?: unknown; subtitle?: unknown },
+    textColor: string
+): HTMLDivElement {
+    const container = createDiv({ cls: 'chart-relative-container' });
+    const title = yaml.title ?? yaml.chartTitle;
+    if (title) {
+        const titleEl = createEl('h2', { cls: 'chart-heading-title' });
+        titleEl.textContent = String(title);
+        titleEl.style.color = textColor;
+        container.appendChild(titleEl);
+    }
+    if (yaml.subtitle) {
+        const subEl = createEl('h3', { cls: 'chart-heading-subtitle' });
+        subEl.textContent = String(yaml.subtitle);
+        subEl.style.color = textColor;
+        container.appendChild(subEl);
+    }
+    return container;
+}
+
+export function appendChartCaption(
+    container: HTMLElement,
+    caption: unknown,
+    textColor: string
+): void {
+    if (!caption) return;
+    const capEl = createDiv({ cls: 'chart-caption-text' });
+    capEl.textContent = String(caption);
+    capEl.style.color = textColor;
+    container.appendChild(capEl);
+}
+
+/**
+ * Appends a chart legend container with color swatches and labels.
+ */
+export function appendChartLegend(
+    container: HTMLElement,
+    items: Array<{ label: string; color: string }>,
+    textColor: string
+): void {
+    if (items.length === 0) return;
+    const legendDiv = createDiv({ cls: 'chart-legend-container' });
+    legendDiv.style.color = textColor;
+
+    for (const item of items) {
+        const itemDiv = createDiv({ cls: 'chart-legend-item' });
+        const swatch = createSpan({ cls: 'chart-legend-swatch' });
+        swatch.style.backgroundColor = item.color;
+        const textSpan = createSpan();
+        textSpan.textContent = item.label;
+
+        itemDiv.appendChild(swatch);
+        itemDiv.appendChild(textSpan);
+        legendDiv.appendChild(itemDiv);
+    }
+
+    container.appendChild(legendDiv);
+}
