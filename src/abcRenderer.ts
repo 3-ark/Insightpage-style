@@ -312,7 +312,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
   const transposeLabel = createSpan();
   transposeLabel.className = 'abcjs-control-label';
-  transposeLabel.textContent = 'Key';
+  transposeLabel.textContent = 'KEY';
   transposeLabel.title = 'Reset transpose to 0';
 
   const transposeDecBtn = createEl('button');
