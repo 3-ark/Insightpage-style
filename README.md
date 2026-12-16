@@ -20,7 +20,7 @@
 
 ### 1. ABC Sheet Music Rendering (`abc` / `abcjs`)
 
-Render musical notation directly in your notes using ABC notation. Includes interactive audio playback, playback progress bar, MIDI export, and copy source controls.
+Render musical notation directly in your notes using ABC notation. Includes interactive audio playback, playback progress bar, adjustable tempo and key transposition, MIDI export, and copy source controls.
 
 <p align="center">
   <img src="assets/feature-abc-music.png" alt="ABC Sheet Music with Audio Player" width="100%" />
@@ -46,6 +46,8 @@ K: G
 - Interactive Play/Pause, Stop, and Restart controls.
 - Real-time note highlighting during audio playback.
 - Progress bar seek control.
+- Adjust playback tempo in the BPM control. Use the minus/plus buttons for 5 BPM steps or enter a value directly (20-400 BPM). Click the `BPM` label to reset to the score tempo.
+- Transpose the existing score with the `Key` control, up or down by semitone (range: -24 to +24). Click the key value or `Key` label to reset transposition to the original key.
 - One-click MIDI file download (`.midi`) and ABC source copy.
 
 ---
