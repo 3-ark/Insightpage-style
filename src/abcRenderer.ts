@@ -1,6 +1,20 @@
 import type { CursorControl, NoteTimingEvent, SynthObjectController, TuneObject } from 'abcjs';
 import { createSvgIcon as createSharedSvgIcon, setButtonIcon } from './shared/svgIcons';
 
+const MIN_BPM = 20;
+const MAX_BPM = 400;
+const BPM_STEP = 5;
+const MIN_TRANSPOSE = -24;
+const MAX_TRANSPOSE = 24;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+function formatTranspose(steps: number): string {
+  return steps > 0 ? `+${steps}` : `${steps}`;
+}
+
 function getActiveDocument(): Document {
   if (typeof window === 'undefined') {
     throw new Error('Document unavailable');
@@ -12,6 +26,7 @@ interface AbcSynthController extends SynthObjectController {
   isStarted?: boolean;
   midiBuffer?: { duration?: number };
   percent?: number;
+  warp?: number;
   seek(position: number): void;
   play(): void;
 }
@@ -96,8 +111,26 @@ function createDownloadIcon(): SVGSVGElement {
   );
 }
 
+function createMinusIcon(): SVGSVGElement {
+  return createSvgIcon(
+    { width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.5', 'stroke-linecap': 'round' },
+    [{ tag: 'line', attrs: { x1: '5', y1: '12', x2: '19', y2: '12' } }]
+  );
+}
+
+function createPlusIcon(): SVGSVGElement {
+  return createSvgIcon(
+    { width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.5', 'stroke-linecap': 'round' },
+    [
+      { tag: 'line', attrs: { x1: '12', y1: '5', x2: '12', y2: '19' } },
+      { tag: 'line', attrs: { x1: '5', y1: '12', x2: '19', y2: '12' } },
+    ]
+  );
+}
+
 export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {
   const abcjs = _abcjs ?? await getAbcjs();
+  const trimmedSource = source.trim();
   const wrapper = createDiv();
   wrapper.className = 'abcjs-wrapper';
 
@@ -110,7 +143,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
   let visualObj: TuneObject | null = null;
   try {
-    const renderResult = abcjs.renderAbc(sheetContainer, source.trim(), {
+    const renderResult = abcjs.renderAbc(sheetContainer, trimmedSource, {
       responsive: 'resize',
       add_classes: true,
     });
@@ -135,6 +168,14 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
   let totalDuration = 0;
   let animId: number | null = null;
   let highlightedElements: SVGElement[] = [];
+
+  const rawBpm = visualObj?.getBpm?.();
+  const baseBpm = typeof rawBpm === 'number' && Number.isFinite(rawBpm) && rawBpm > 0
+    ? clamp(Math.round(rawBpm), MIN_BPM, MAX_BPM)
+    : 120;
+  let currentBpm = baseBpm;
+  let transposeSteps = 0;
+  const getWarpPercent = () => Math.max(1, Math.round((currentBpm / baseBpm) * 100));
 
   const clearHighlights = () => {
     highlightedElements.forEach((el) => {
@@ -229,6 +270,73 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
   const rightBtns = createDiv();
   rightBtns.className = 'abcjs-right-controls';
 
+  // BPM Control
+  const bpmControl = createDiv();
+  bpmControl.className = 'abcjs-control-group abcjs-bpm-control';
+
+  const bpmLabel = createSpan();
+  bpmLabel.className = 'abcjs-control-label';
+  bpmLabel.textContent = 'BPM';
+  bpmLabel.title = `Reset BPM to ${baseBpm}`;
+
+  const bpmDecBtn = createEl('button');
+  bpmDecBtn.className = 'abcjs-btn abcjs-bpm-dec-btn';
+  bpmDecBtn.title = `Decrease BPM by ${BPM_STEP}`;
+  bpmDecBtn.setAttribute('aria-label', 'Decrease BPM');
+  setButtonIcon(bpmDecBtn, createMinusIcon());
+
+  const bpmInput = createEl('input');
+  bpmInput.type = 'number';
+  bpmInput.className = 'abcjs-bpm-input';
+  bpmInput.min = String(MIN_BPM);
+  bpmInput.max = String(MAX_BPM);
+  bpmInput.step = '1';
+  bpmInput.value = String(currentBpm);
+  bpmInput.title = 'Tempo (BPM)';
+  bpmInput.setAttribute('aria-label', 'Tempo (BPM)');
+
+  const bpmIncBtn = createEl('button');
+  bpmIncBtn.className = 'abcjs-btn abcjs-bpm-inc-btn';
+  bpmIncBtn.title = `Increase BPM by ${BPM_STEP}`;
+  bpmIncBtn.setAttribute('aria-label', 'Increase BPM');
+  setButtonIcon(bpmIncBtn, createPlusIcon());
+
+  bpmControl.appendChild(bpmLabel);
+  bpmControl.appendChild(bpmDecBtn);
+  bpmControl.appendChild(bpmInput);
+  bpmControl.appendChild(bpmIncBtn);
+
+  // Transpose Control
+  const transposeControl = createDiv();
+  transposeControl.className = 'abcjs-control-group abcjs-transpose-control';
+
+  const transposeLabel = createSpan();
+  transposeLabel.className = 'abcjs-control-label';
+  transposeLabel.textContent = 'Key';
+  transposeLabel.title = 'Reset transpose to 0';
+
+  const transposeDecBtn = createEl('button');
+  transposeDecBtn.className = 'abcjs-btn abcjs-transpose-dec-btn';
+  transposeDecBtn.title = 'Transpose down 1 semitone';
+  transposeDecBtn.setAttribute('aria-label', 'Transpose down');
+  setButtonIcon(transposeDecBtn, createMinusIcon());
+
+  const transposeValueEl = createSpan();
+  transposeValueEl.className = 'abcjs-transpose-value';
+  transposeValueEl.textContent = formatTranspose(transposeSteps);
+  transposeValueEl.title = 'Semitones (click to reset)';
+
+  const transposeIncBtn = createEl('button');
+  transposeIncBtn.className = 'abcjs-btn abcjs-transpose-inc-btn';
+  transposeIncBtn.title = 'Transpose up 1 semitone';
+  transposeIncBtn.setAttribute('aria-label', 'Transpose up');
+  setButtonIcon(transposeIncBtn, createPlusIcon());
+
+  transposeControl.appendChild(transposeLabel);
+  transposeControl.appendChild(transposeDecBtn);
+  transposeControl.appendChild(transposeValueEl);
+  transposeControl.appendChild(transposeIncBtn);
+
   // MIDI Download Button
   const downloadBtn = createEl('button');
   downloadBtn.className = 'abcjs-btn abcjs-download-btn';
@@ -238,7 +346,12 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
   downloadBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     try {
-      const midiData: unknown = abcjs.synth.getMidiFile(source.trim(), { midiOutputType: 'encoded' }) as unknown;
+      const target = visualObj ?? trimmedSource;
+      const midiData: unknown = abcjs.synth.getMidiFile(target, {
+        midiOutputType: 'encoded',
+        midiTranspose: transposeSteps,
+        qpm: currentBpm,
+      }) as unknown;
       if (!midiData) return;
       const dataUrl = Array.isArray(midiData)
         ? (midiData as unknown[])[0]
@@ -255,6 +368,8 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
     }
   });
 
+  rightBtns.appendChild(bpmControl);
+  rightBtns.appendChild(transposeControl);
   rightBtns.appendChild(downloadBtn);
 
   controlsBar.appendChild(leftBtns);
@@ -363,7 +478,9 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
       displayPlay: false,
       displayProgress: false,
     });
-    await sc.setTune(visualObj, false, {});
+    const audioParams = transposeSteps !== 0 ? { midiTranspose: transposeSteps } : {};
+    await sc.setTune(visualObj, false, audioParams);
+    sc.warp = getWarpPercent();
 
     synthController = sc;
     totalDuration = sc.midiBuffer?.duration || 0;
@@ -451,4 +568,139 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
       synthController.seek(val / totalDuration);
     }
   });
+
+  const applyBpm = async (nextBpm: number) => {
+    const clamped = clamp(Math.round(nextBpm), MIN_BPM, MAX_BPM);
+    currentBpm = clamped;
+    bpmInput.value = String(currentBpm);
+    bpmDecBtn.disabled = currentBpm <= MIN_BPM;
+    bpmIncBtn.disabled = currentBpm >= MAX_BPM;
+
+    if (synthController) {
+      try {
+        await synthController.setWarp(getWarpPercent());
+        totalDuration = synthController.midiBuffer?.duration || totalDuration;
+        if (totalDuration > 0) {
+          durationEl.textContent = formatTime(totalDuration);
+          progressSlider.max = totalDuration.toString();
+        }
+      } catch (err) {
+        console.error('AbcJS BPM update error:', err);
+      }
+    }
+  };
+
+  const applyTranspose = async (nextSteps: number) => {
+    const clamped = clamp(Math.round(nextSteps), MIN_TRANSPOSE, MAX_TRANSPOSE);
+    if (clamped === transposeSteps) return;
+    transposeSteps = clamped;
+    transposeValueEl.textContent = formatTranspose(transposeSteps);
+    transposeValueEl.classList.toggle('is-active', transposeSteps !== 0);
+    transposeDecBtn.disabled = transposeSteps <= MIN_TRANSPOSE;
+    transposeIncBtn.disabled = transposeSteps >= MAX_TRANSPOSE;
+
+    clearHighlights();
+    try {
+      const renderResult = abcjs.renderAbc(sheetContainer, trimmedSource, {
+        responsive: 'resize',
+        add_classes: true,
+        visualTranspose: transposeSteps,
+      });
+      if (renderResult && renderResult.length > 0) {
+        visualObj = renderResult[0];
+      }
+    } catch (err) {
+      console.error('AbcJS transpose render error:', err);
+      return;
+    }
+
+    if (synthController && visualObj) {
+      try {
+        const wasPlaying = playbackState === 'playing';
+        const wasPaused = playbackState === 'paused';
+        const prevPercent = synthController.percent || 0;
+        if (wasPlaying) {
+          synthController.pause();
+          synthController.isStarted = false;
+          if (animId) {
+            window.cancelAnimationFrame(animId);
+            animId = null;
+          }
+        }
+        const audioParams = transposeSteps !== 0 ? { midiTranspose: transposeSteps } : {};
+        synthController.warp = getWarpPercent();
+        if (wasPlaying || wasPaused) {
+          await synthController.setTune(visualObj, true, audioParams);
+          totalDuration = synthController.midiBuffer?.duration || totalDuration;
+          if (totalDuration > 0) {
+            durationEl.textContent = formatTime(totalDuration);
+            progressSlider.max = totalDuration.toString();
+          }
+          synthController.seek(prevPercent);
+          if (wasPlaying) {
+            playbackState = 'playing';
+            updateControlsUI();
+            synthController.play();
+            animId = window.requestAnimationFrame(syncProgress);
+          }
+        } else {
+          await synthController.setTune(visualObj, false, audioParams);
+        }
+      } catch (err) {
+        console.error('AbcJS transpose audio sync error:', err);
+      }
+    }
+  };
+
+  bpmDecBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applyBpm(currentBpm - BPM_STEP);
+  });
+
+  bpmIncBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applyBpm(currentBpm + BPM_STEP);
+  });
+
+  bpmLabel.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applyBpm(baseBpm);
+  });
+
+  bpmInput.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  bpmInput.addEventListener('change', () => {
+    const parsed = parseInt(bpmInput.value, 10);
+    if (Number.isNaN(parsed)) {
+      bpmInput.value = String(currentBpm);
+      return;
+    }
+    void applyBpm(parsed);
+  });
+
+  bpmInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      bpmInput.blur();
+    }
+  });
+
+  transposeDecBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applyTranspose(transposeSteps - 1);
+  });
+
+  transposeIncBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applyTranspose(transposeSteps + 1);
+  });
+
+  const resetTranspose = (e: Event) => {
+    e.stopPropagation();
+    void applyTranspose(0);
+  };
+  transposeLabel.addEventListener('click', resetTranspose);
+  transposeValueEl.addEventListener('click', resetTranspose);
 }
