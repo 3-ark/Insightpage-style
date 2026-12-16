@@ -410,11 +410,11 @@ g[aria-label="tip"] text {
 }
 
 .abcjs-wrapper .abcjs-controls-bar .abcjs-bpm-control input.abcjs-bpm-input {
-  width: 2rem;
+  width: 1.75rem;
   min-width: 1.75rem;
   height: 1.5rem;
   min-height: 0;
-  padding: 0 0.15rem;
+  padding: 0 0.05rem;
   margin: 0;
   border: 1px solid transparent;
   border-radius: 0.25rem;
@@ -451,7 +451,7 @@ g[aria-label="tip"] text {
   justify-content: center;
   min-width: 1.75rem;
   height: 1.5rem;
-  padding: 0 0.15rem;
+  padding: 0 0.05rem;
   margin: 0;
   border: 1px solid transparent;
   text-align: center;
