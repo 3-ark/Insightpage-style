@@ -399,7 +399,8 @@ g[aria-label="tip"] text {
   font-weight: 600;
   line-height: 1;
   color: var(--text-muted);
-  margin-right: 0.15rem;
+  margin: 0 0.15rem 0 0;
+  padding: 0;
   user-select: none;
   cursor: pointer;
 }
@@ -451,6 +452,8 @@ g[aria-label="tip"] text {
   min-width: 1.75rem;
   height: 1.5rem;
   padding: 0 0.15rem;
+  margin: 0;
+  border: 1px solid transparent;
   text-align: center;
   font-family: var(--font-monospace, monospace);
   font-size: 0.75rem;
