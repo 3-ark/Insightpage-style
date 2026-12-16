@@ -45,6 +45,103 @@ K: Emin
   const downloadBtn = controls.querySelector('.abcjs-download-btn');
   assert.ok(downloadBtn, 'Download button should be present');
 
+  const bpmControl = controls.querySelector('.abcjs-bpm-control');
+  assert.ok(bpmControl, 'BPM control should be present');
+
+  const transposeControl = controls.querySelector('.abcjs-transpose-control');
+  assert.ok(transposeControl, 'Transpose control should be present');
+
   const copyBtn = controls.querySelector('.abcjs-copy-btn');
   assert.equal(copyBtn, null, 'Copy button should not be present');
+});
+
+void test('renderAbcBlock BPM control initializes from Q header, steps, clamps, and resets', async () => {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
+  (global as any).window = dom.window;
+  (global as any).document = dom.window.document;
+  Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+
+  const container = dom.window.document.getElementById('container') as HTMLElement;
+  const sampleAbc = `
+X:1
+T:Tempo Test
+M: 4/4
+L: 1/4
+Q: 1/4=140
+K: C
+C D E F |
+`;
+
+  await renderAbcBlock(sampleAbc, container);
+
+  const bpmInput = container.querySelector('.abcjs-bpm-input') as HTMLInputElement;
+  const bpmDecBtn = container.querySelector('.abcjs-bpm-dec-btn') as HTMLButtonElement;
+  const bpmIncBtn = container.querySelector('.abcjs-bpm-inc-btn') as HTMLButtonElement;
+  const bpmLabel = container.querySelector('.abcjs-bpm-control .abcjs-control-label') as HTMLElement;
+
+  assert.ok(bpmInput, 'BPM input should be present');
+  assert.equal(bpmInput.value, '140', 'BPM input should initialize to tune Q: tempo');
+
+  bpmIncBtn.click();
+  assert.equal(bpmInput.value, '145', 'Incrementing BPM should increase by 5');
+
+  bpmDecBtn.click();
+  bpmDecBtn.click();
+  assert.equal(bpmInput.value, '135', 'Decrementing BPM twice should decrease by 10');
+
+  bpmInput.value = '999';
+  bpmInput.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(bpmInput.value, '400', 'BPM should clamp to max 400');
+
+  bpmInput.value = '5';
+  bpmInput.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(bpmInput.value, '20', 'BPM should clamp to min 20');
+
+  bpmLabel.click();
+  assert.equal(bpmInput.value, '140', 'Clicking BPM label should reset to base BPM');
+});
+
+void test('renderAbcBlock transpose control updates semitone display, re-renders sheet SVG, and resets', async () => {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
+  (global as any).window = dom.window;
+  (global as any).document = dom.window.document;
+  Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+
+  const container = dom.window.document.getElementById('container') as HTMLElement;
+  const sampleAbc = `
+X:1
+T:Transpose Test
+M: 4/4
+L: 1/4
+K: C
+C D E F |
+`;
+
+  await renderAbcBlock(sampleAbc, container);
+
+  const sheetContainer = container.querySelector('.abcjs-sheet-container') as HTMLElement;
+  const transposeDecBtn = container.querySelector('.abcjs-transpose-dec-btn') as HTMLButtonElement;
+  const transposeIncBtn = container.querySelector('.abcjs-transpose-inc-btn') as HTMLButtonElement;
+  const transposeVal = container.querySelector('.abcjs-transpose-value') as HTMLElement;
+
+  assert.equal(transposeVal.textContent, '0');
+  const initialSvg = sheetContainer.innerHTML;
+  assert.ok(initialSvg.includes('<svg'), 'Initial sheet should contain SVG');
+
+  transposeIncBtn.click();
+  assert.equal(transposeVal.textContent, '+1');
+  assert.ok(transposeVal.classList.contains('is-active'));
+  const transposedUpSvg = sheetContainer.innerHTML;
+  assert.ok(transposedUpSvg.includes('<svg'), 'Transposed sheet should contain SVG');
+  assert.notEqual(transposedUpSvg, initialSvg, 'Transposing should re-render sheet music SVG');
+
+  transposeDecBtn.click();
+  transposeDecBtn.click();
+  assert.equal(transposeVal.textContent, '-1');
+  assert.ok(transposeVal.classList.contains('is-active'));
+
+  transposeVal.click();
+  assert.equal(transposeVal.textContent, '0');
+  assert.equal(transposeVal.classList.contains('is-active'), false);
+  assert.equal(sheetContainer.innerHTML, initialSvg, 'Resetting transpose should restore original SVG');
 });

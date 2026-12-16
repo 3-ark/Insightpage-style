@@ -369,8 +369,72 @@ g[aria-label="tip"] text {
 .abcjs-right-controls {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-left: 0.25rem;
+}
+
+.abcjs-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.125rem 0.35rem;
+  background-color: var(--background-secondary, rgba(0, 0, 0, 0.04));
+  border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.2));
+  border-radius: 0.375rem;
+}
+
+.abcjs-control-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: 0.15rem;
+  user-select: none;
+  cursor: pointer;
+}
+
+.abcjs-control-label:hover {
+  color: var(--text-normal);
+}
+
+.abcjs-bpm-input {
+  width: 2.6rem;
+  padding: 0.1rem 0.2rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--text-normal);
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.75rem;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.abcjs-bpm-input::-webkit-inner-spin-button,
+.abcjs-bpm-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.abcjs-bpm-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent, #3b82f6);
+  background-color: var(--background-primary, #ffffff);
+}
+
+.abcjs-transpose-value {
+  min-width: 1.75rem;
+  text-align: center;
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--text-normal);
+  user-select: none;
+  cursor: pointer;
+}
+
+.abcjs-transpose-value.is-active {
+  color: var(--interactive-accent, #3b82f6);
+  font-weight: 600;
 }
 
 @media (max-width: 520px) {
@@ -384,6 +448,10 @@ g[aria-label="tip"] text {
     order: 3;
     width: 100%;
     margin-top: 0.25rem;
+  }
+
+  .abcjs-right-controls {
+    margin-left: 0;
   }
 }
 
