@@ -218,10 +218,10 @@ function getControlsBarTemplate(doc: Document): HTMLDivElement {
   let template = controlsTemplateCache.get(doc);
   if (template) return template;
 
-  template = doc.createElement('div');
+  template = createDiv();
   template.className = 'abcjs-controls-bar';
   const createButton = (className: string, action: string, title: string, ariaLabel?: string): HTMLButtonElement => {
-    const button = doc.createElement('button');
+    const button = createEl('button');
     button.type = 'button';
     button.className = `abcjs-btn ${className}`;
     button.dataset.action = action;
@@ -230,7 +230,7 @@ function getControlsBarTemplate(doc: Document): HTMLDivElement {
     return button;
   };
 
-  const leftControls = doc.createElement('div');
+  const leftControls = createDiv();
   leftControls.className = 'abcjs-left-controls';
   leftControls.append(
     createButton('abcjs-play-btn', 'play', 'Play'),
@@ -238,13 +238,13 @@ function getControlsBarTemplate(doc: Document): HTMLDivElement {
     Object.assign(createButton('abcjs-restart-btn', 'restart', 'Start from beginning'), { disabled: true }),
   );
 
-  const progressContainer = doc.createElement('div');
+  const progressContainer = createDiv();
   progressContainer.className = 'abcjs-progress-container';
-  const currentTime = doc.createElement('span');
+  const currentTime = createSpan();
   currentTime.className = 'abcjs-time-label';
   currentTime.dataset.role = 'current-time';
   currentTime.textContent = '0:00';
-  const progress = doc.createElement('input');
+  const progress = createEl('input');
   progress.type = 'range';
   progress.className = 'abcjs-progress-slider';
   progress.dataset.role = 'progress';
@@ -253,22 +253,22 @@ function getControlsBarTemplate(doc: Document): HTMLDivElement {
   progress.step = '0.1';
   progress.value = '0';
   progress.disabled = true;
-  const duration = doc.createElement('span');
+  const duration = createSpan();
   duration.className = 'abcjs-time-label';
   duration.dataset.role = 'duration';
   duration.textContent = '0:00';
   progressContainer.append(currentTime, progress, duration);
 
-  const rightControls = doc.createElement('div');
+  const rightControls = createDiv();
   rightControls.className = 'abcjs-right-controls';
 
-  const bpmControl = doc.createElement('div');
+  const bpmControl = createDiv();
   bpmControl.className = 'abcjs-control-group abcjs-bpm-control';
-  const bpmLabel = doc.createElement('span');
+  const bpmLabel = createSpan();
   bpmLabel.className = 'abcjs-control-label';
   bpmLabel.dataset.action = 'bpm-reset';
   bpmLabel.textContent = 'BPM';
-  const bpmValue = doc.createElement('span');
+  const bpmValue = createSpan();
   bpmValue.className = 'abcjs-bpm-value';
   bpmValue.dataset.action = 'bpm-edit';
   bpmValue.setAttribute('role', 'spinbutton');
@@ -283,14 +283,14 @@ function getControlsBarTemplate(doc: Document): HTMLDivElement {
     createButton('abcjs-bpm-inc-btn', 'bpm-inc', `Increase BPM by ${BPM_STEP}`, 'Increase BPM'),
   );
 
-  const transposeControl = doc.createElement('div');
+  const transposeControl = createDiv();
   transposeControl.className = 'abcjs-control-group abcjs-transpose-control';
-  const transposeLabel = doc.createElement('span');
+  const transposeLabel = createSpan();
   transposeLabel.className = 'abcjs-control-label';
   transposeLabel.dataset.action = 'transpose-reset';
   transposeLabel.title = 'Reset transpose to 0';
   transposeLabel.textContent = 'KEY';
-  const transposeValue = doc.createElement('span');
+  const transposeValue = createSpan();
   transposeValue.className = 'abcjs-transpose-value';
   transposeValue.dataset.action = 'transpose-reset';
   transposeValue.dataset.role = 'transpose-value';
@@ -328,13 +328,13 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
   const renderAbc = _renderAbc ?? await getRenderAbc();
   const trimmedSource = source.trim();
 
-  const wrapper = doc.createElement('div');
+  const wrapper = createDiv();
   wrapper.className = 'abcjs-wrapper';
 
-  const sheetContainer = doc.createElement('div');
+  const sheetContainer = createDiv();
   sheetContainer.className = 'abcjs-sheet-container';
 
-  const audioControllerContainer = doc.createElement('div');
+  const audioControllerContainer = createDiv();
   audioControllerContainer.className = 'abcjs-audio-controller';
   audioControllerContainer.hidden = true;
 
@@ -354,7 +354,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
     }
   } catch (err) {
     wrapper.remove();
-    const errDiv = doc.createElement('div');
+    const errDiv = createDiv();
     errDiv.className = 'chart-error';
     errDiv.textContent = `ABC Render Error: ${String(err)}`;
     container.appendChild(errDiv);
@@ -698,7 +698,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
     if (isEditingBpm) return;
     isEditingBpm = true;
 
-    const input = doc.createElement('input');
+    const input = createEl('input');
     input.type = 'number';
     input.className = 'abcjs-bpm-input';
     input.min = String(MIN_BPM);
@@ -817,7 +817,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
           ? (midiData as unknown[])[0]
           : midiData;
         if (typeof dataUrl !== 'string') return;
-        const a = doc.createElement('a');
+        const a = createEl('a');
         a.href = dataUrl;
         a.download = 'sheet-music.midi';
         doc.body.appendChild(a);
