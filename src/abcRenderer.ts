@@ -6,7 +6,6 @@ const MAX_BPM = 400;
 const BPM_STEP = 5;
 const MIN_TRANSPOSE = -24;
 const MAX_TRANSPOSE = 24;
-const RENDER_FRAME_BUDGET_MS = 8;
 const CONTROL_UPDATE_DEBOUNCE_MS = 80;
 
 function clamp(val: number, min: number, max: number): number {
@@ -98,33 +97,21 @@ function yieldFrame(): Promise<void> {
 }
 
 let activeRenderTail: Promise<void> = Promise.resolve();
-let batchStart = 0;
+let pendingRenders = 0;
 
 function enqueueRender<T>(task: () => Promise<T> | T): Promise<T> {
+  const shouldYield = pendingRenders > 0;
+  pendingRenders++;
   const run = activeRenderTail.then(async () => {
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (batchStart === 0) {
-      batchStart = now;
-    } else if (now - batchStart >= RENDER_FRAME_BUDGET_MS) {
+    if (shouldYield) {
       await yieldFrame();
-      batchStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
     }
     return await task();
   });
-
-  const nextTail = run.then(
-    () => {
-      if (activeRenderTail === nextTail) {
-        batchStart = 0;
-      }
-    },
-    () => {
-      if (activeRenderTail === nextTail) {
-        batchStart = 0;
-      }
-    }
+  activeRenderTail = run.then(
+    () => { pendingRenders = Math.max(0, pendingRenders - 1); },
+    () => { pendingRenders = Math.max(0, pendingRenders - 1); }
   );
-  activeRenderTail = nextTail;
   return run;
 }
 
@@ -353,8 +340,6 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
   wrapper.appendChild(sheetContainer);
   wrapper.appendChild(audioControllerContainer);
-  // Attach before renderAbc so responsive sizing measures a connected element
-  container.appendChild(wrapper);
 
   let visualObj: TuneObject | null = null;
   try {
@@ -424,6 +409,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
   bpmIncBtn.disabled = currentBpm >= MAX_BPM;
 
   wrapper.appendChild(controlsBar);
+  container.appendChild(wrapper);
 
   const clearHighlights = () => {
     highlightedElements.forEach((el) => {
