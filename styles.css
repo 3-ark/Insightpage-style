@@ -88,16 +88,16 @@ svg[class*="plot"] {
   --plot-background: var(--background-primary, #ffffff);
 }
 
-g[aria-label="tip"] {
+svg g[aria-label="tip"] {
   fill: var(--background-secondary, #f8f8f8);
-  stroke: var(--background-modifier-border, rgba(128, 128, 128, 0.35)) !important;
+  stroke: var(--background-modifier-border, rgba(128, 128, 128, 0.35));
 }
 
 g[aria-label="tip"] text {
   fill: var(--text-normal, #222222);
 }
 
-.chart-plot-tooltip {
+div.chart-plot-tooltip {
   position: absolute;
   pointer-events: none;
   visibility: hidden;
@@ -109,7 +109,7 @@ g[aria-label="tip"] text {
   border-radius: 3px;
   background-color: var(--background-secondary, #f8f8f8);
   color: var(--text-normal, #222222);
-  border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.35)) !important;
+  border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.35));
   white-space: pre-wrap;
   transition: opacity 0.1s ease-in-out, visibility 0.1s ease-in-out;
   opacity: 0;
@@ -223,12 +223,12 @@ g[aria-label="tip"] text {
 
 /* Print mode styles */
 @media print {
-  .comment-callout-screen {
-    display: none !important;
+  .comment-callout-container .comment-callout-screen {
+    display: none;
   }
 
-  .comment-callout-print {
-    display: block !important;
+  .comment-callout-container .comment-callout-print {
+    display: block;
     margin: 0.5rem 0;
     padding: 0.75rem;
     border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.4));
@@ -504,10 +504,10 @@ g[aria-label="tip"] text {
   z-index: 1;
 }
 
-.leaflet-custom-marker-icon {
-  background: transparent !important;
-  border: none !important;
-  display: flex !important;
+.leaflet-map-wrapper .leaflet-custom-marker-icon {
+  background: transparent;
+  border: none;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -544,16 +544,16 @@ g[aria-label="tip"] text {
   user-select: none;
 }
 .leaflet-container .leaflet-overlay-pane svg {
-  max-width: none !important;
-  max-height: none !important;
+  max-width: none;
+  max-height: none;
 }
 .leaflet-container .leaflet-marker-pane img,
 .leaflet-container .leaflet-shadow-pane img,
 .leaflet-container .leaflet-tile-pane img,
 .leaflet-container img.leaflet-image-layer,
 .leaflet-container .leaflet-tile {
-  max-width: none !important;
-  max-height: none !important;
+  max-width: none;
+  max-height: none;
   width: auto;
   padding: 0;
 }
@@ -693,11 +693,11 @@ g[aria-label="tip"] text {
   box-sizing: border-box;
 }
 
-.timeline-wrapper:hover .timeline-action-btns,
-.timeline-chart-container:hover .timeline-action-btns,
-.timeline-action-btns:hover,
-.timeline-action-btns:focus-within {
-  opacity: 1 !important;
+div.timeline-wrapper:hover .timeline-action-btns,
+div.timeline-chart-container:hover .timeline-action-btns,
+div.timeline-action-btns:hover,
+div.timeline-action-btns:focus-within {
+  opacity: 1;
 }
 
 .timeline-action-btns {
@@ -902,14 +902,14 @@ g[aria-label="tip"] text {
   border-radius: 2px;
 }
 
-.timeline-tooltip-visible {
-  opacity: 1 !important;
-  pointer-events: auto !important;
+.timeline-wrapper .timeline-tooltip.timeline-tooltip-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 
-.timeline-tooltip-hidden {
-  opacity: 0 !important;
-  pointer-events: none !important;
+.timeline-wrapper .timeline-tooltip.timeline-tooltip-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .timeline-internal-link {
@@ -918,6 +918,6 @@ g[aria-label="tip"] text {
   cursor: pointer;
 }
 
-.is-hidden {
-  display: none !important;
+.timeline-wrapper .is-hidden {
+  display: none;
 }
