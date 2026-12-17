@@ -385,10 +385,33 @@ g[aria-label="tip"] text {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
+  height: 2rem;
   padding: 0.125rem 0.35rem;
   background-color: var(--background-secondary, rgba(0, 0, 0, 0.04));
   border: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.2));
   border-radius: 0.375rem;
+  box-sizing: border-box;
+}
+
+.abcjs-bpm-value,
+.abcjs-transpose-value {
+  width: 1.75rem;
+  min-width: 1.75rem;
+  flex: 0 0 1.75rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  text-align: center;
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-normal);
+  user-select: none;
+  cursor: pointer;
   box-sizing: border-box;
 }
 
@@ -412,9 +435,10 @@ g[aria-label="tip"] text {
 .abcjs-wrapper .abcjs-controls-bar .abcjs-bpm-control input.abcjs-bpm-input {
   width: 1.75rem;
   min-width: 1.75rem;
+  flex: 0 0 1.75rem;
   height: 1.5rem;
   min-height: 0;
-  padding: 0 0.05rem;
+  padding: 0;
   margin: 0;
   border: 1px solid transparent;
   border-radius: 0.25rem;
@@ -445,28 +469,9 @@ g[aria-label="tip"] text {
   box-shadow: none;
 }
 
-.abcjs-transpose-value {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.75rem;
-  height: 1.5rem;
-  padding: 0 0.05rem;
-  margin: 0;
-  border: 1px solid transparent;
-  text-align: center;
-  font-family: var(--font-monospace, monospace);
-  font-size: 0.75rem;
-  line-height: 1.2;
-  color: var(--text-normal);
-  user-select: none;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-
 .abcjs-transpose-value.is-active {
   color: var(--interactive-accent, #3b82f6);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 @media (max-width: 520px) {

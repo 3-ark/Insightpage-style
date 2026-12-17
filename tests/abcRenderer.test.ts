@@ -74,31 +74,37 @@ C D E F |
 
   await renderAbcBlock(sampleAbc, container);
 
-  const bpmInput = container.querySelector('.abcjs-bpm-input') as HTMLInputElement;
+  const bpmValue = container.querySelector('.abcjs-bpm-value') as HTMLElement;
   const bpmDecBtn = container.querySelector('.abcjs-bpm-dec-btn') as HTMLButtonElement;
   const bpmIncBtn = container.querySelector('.abcjs-bpm-inc-btn') as HTMLButtonElement;
   const bpmLabel = container.querySelector('.abcjs-bpm-control .abcjs-control-label') as HTMLElement;
 
-  assert.ok(bpmInput, 'BPM input should be present');
-  assert.equal(bpmInput.value, '140', 'BPM input should initialize to tune Q: tempo');
+  assert.ok(bpmValue, 'BPM value should be present');
+  assert.equal(bpmValue.textContent, '140', 'BPM value should initialize to tune Q: tempo');
 
   bpmIncBtn.click();
-  assert.equal(bpmInput.value, '145', 'Incrementing BPM should increase by 5');
+  assert.equal(bpmValue.textContent, '145', 'Incrementing BPM should increase by 5');
 
   bpmDecBtn.click();
   bpmDecBtn.click();
-  assert.equal(bpmInput.value, '135', 'Decrementing BPM twice should decrease by 10');
+  assert.equal(bpmValue.textContent, '135', 'Decrementing BPM twice should decrease by 10');
 
+  bpmValue.click();
+  const bpmInput = container.querySelector('.abcjs-bpm-input') as HTMLInputElement;
+  assert.ok(bpmInput, 'BPM editor should open');
   bpmInput.value = '999';
   bpmInput.dispatchEvent(new dom.window.Event('change'));
-  assert.equal(bpmInput.value, '400', 'BPM should clamp to max 400');
+  assert.equal(bpmValue.textContent, '400', 'BPM should clamp to max 400');
 
-  bpmInput.value = '5';
-  bpmInput.dispatchEvent(new dom.window.Event('change'));
-  assert.equal(bpmInput.value, '20', 'BPM should clamp to min 20');
+  bpmValue.click();
+  const bpmMinInput = container.querySelector('.abcjs-bpm-input') as HTMLInputElement;
+  assert.ok(bpmMinInput, 'BPM editor should reopen');
+  bpmMinInput.value = '5';
+  bpmMinInput.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(bpmValue.textContent, '20', 'BPM should clamp to min 20');
 
   bpmLabel.click();
-  assert.equal(bpmInput.value, '140', 'Clicking BPM label should reset to base BPM');
+  assert.equal(bpmValue.textContent, '140', 'Clicking BPM label should reset to base BPM');
 });
 
 void test('renderAbcBlock transpose control updates semitone display, re-renders sheet SVG, and resets', async () => {
@@ -131,6 +137,7 @@ C D E F |
   transposeIncBtn.click();
   assert.equal(transposeVal.textContent, '+1');
   assert.ok(transposeVal.classList.contains('is-active'));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 120));
   const transposedUpSvg = sheetContainer.innerHTML;
   assert.ok(transposedUpSvg.includes('<svg'), 'Transposed sheet should contain SVG');
   assert.notEqual(transposedUpSvg, initialSvg, 'Transposing should re-render sheet music SVG');
@@ -143,6 +150,7 @@ C D E F |
   transposeVal.click();
   assert.equal(transposeVal.textContent, '0');
   assert.equal(transposeVal.classList.contains('is-active'), false);
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 120));
   assert.equal(sheetContainer.innerHTML, initialSvg, 'Resetting transpose should restore original SVG');
 });
 
