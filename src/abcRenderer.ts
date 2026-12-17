@@ -31,25 +31,87 @@ interface AbcSynthController extends SynthObjectController {
   play(): void;
 }
 
-interface AbcRenderModule {
-  renderAbc: typeof import('abcjs')['renderAbc'];
-  synth: typeof import('abcjs')['synth'];
+type AbcRenderFn = typeof import('abcjs')['renderAbc'];
+
+interface AbcSynthModule {
+  SynthController: typeof import('abcjs')['synth']['SynthController'];
+  registerAudioContext: typeof import('abcjs')['synth']['registerAudioContext'];
+  getMidiFile: typeof import('abcjs')['synth']['getMidiFile'];
 }
 
-let _abcjs: AbcRenderModule | null = null;
-let abcjsPromise: Promise<AbcRenderModule> | null = null;
-function getAbcjs(): Promise<AbcRenderModule> {
-  if (!_abcjs) {
-    if (!abcjsPromise) {
-      abcjsPromise = import('abcjs').then((loaded) => {
-        const module = loaded.default ?? loaded;
-        _abcjs = module;
-        return module;
+let _renderAbc: AbcRenderFn | null = null;
+let renderAbcPromise: Promise<AbcRenderFn> | null = null;
+
+function getRenderAbc(): Promise<AbcRenderFn> {
+  if (!_renderAbc) {
+    if (!renderAbcPromise) {
+      renderAbcPromise = import('abcjs/src/api/abc_tunebook_svg').then((loaded) => {
+        const fn = (loaded as { default?: AbcRenderFn }).default ?? (loaded as unknown as AbcRenderFn);
+        _renderAbc = fn;
+        return fn;
       });
     }
-    return abcjsPromise;
+    return renderAbcPromise;
   }
-  return Promise.resolve(_abcjs);
+  return Promise.resolve(_renderAbc);
+}
+
+let _abcSynth: AbcSynthModule | null = null;
+let abcSynthPromise: Promise<AbcSynthModule> | null = null;
+
+function getAbcSynth(): Promise<AbcSynthModule> {
+  if (!_abcSynth) {
+    if (!abcSynthPromise) {
+      abcSynthPromise = Promise.all([
+        import('abcjs/src/synth/synth-controller'),
+        import('abcjs/src/synth/register-audio-context'),
+        import('abcjs/src/synth/get-midi-file'),
+      ]).then(([scMod, regMod, midiMod]) => {
+        const mod: AbcSynthModule = {
+          SynthController: (scMod as { default?: AbcSynthModule['SynthController'] }).default ?? (scMod as unknown as AbcSynthModule['SynthController']),
+          registerAudioContext: (regMod as { default?: AbcSynthModule['registerAudioContext'] }).default ?? (regMod as unknown as AbcSynthModule['registerAudioContext']),
+          getMidiFile: (midiMod as { default?: AbcSynthModule['getMidiFile'] }).default ?? (midiMod as unknown as AbcSynthModule['getMidiFile']),
+        };
+        _abcSynth = mod;
+        return mod;
+      });
+    }
+    return abcSynthPromise;
+  }
+  return Promise.resolve(_abcSynth);
+}
+
+function yieldFrame(): Promise<void> {
+  if (typeof window !== 'undefined') {
+    if (typeof window.requestAnimationFrame === 'function') {
+      return new Promise((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      });
+    }
+    return new Promise((resolve) => {
+      window.setTimeout(resolve, 0);
+    });
+  }
+  return Promise.resolve();
+}
+
+let activeRenderTail: Promise<void> = Promise.resolve();
+let pendingRenders = 0;
+
+function enqueueRender<T>(task: () => Promise<T> | T): Promise<T> {
+  const shouldYield = pendingRenders > 0;
+  pendingRenders++;
+  const run = activeRenderTail.then(async () => {
+    if (shouldYield) {
+      await yieldFrame();
+    }
+    return await task();
+  });
+  activeRenderTail = run.then(
+    () => { pendingRenders = Math.max(0, pendingRenders - 1); },
+    () => { pendingRenders = Math.max(0, pendingRenders - 1); }
+  );
+  return run;
 }
 
 function formatTime(seconds: number): string {
@@ -59,15 +121,30 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
+const svgTemplateCache = new WeakMap<Document, Map<string, SVGSVGElement>>();
+
 function createSvgIcon(
+  key: string,
   attrs: Record<string, string>,
   children: Array<{ tag: string; attrs: Record<string, string> }>
 ): SVGSVGElement {
-  return createSharedSvgIcon(getActiveDocument(), attrs, children);
+  const doc = getActiveDocument();
+  let docCache = svgTemplateCache.get(doc);
+  if (!docCache) {
+    docCache = new Map<string, SVGSVGElement>();
+    svgTemplateCache.set(doc, docCache);
+  }
+  let template = docCache.get(key);
+  if (!template) {
+    template = createSharedSvgIcon(doc, attrs, children);
+    docCache.set(key, template);
+  }
+  return template.cloneNode(true) as SVGSVGElement;
 }
 
 function createPlayIcon(): SVGSVGElement {
   return createSvgIcon(
+    'play',
     { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none' },
     [{ tag: 'polygon', attrs: { points: '6 3 20 12 6 21 6 3' } }]
   );
@@ -75,6 +152,7 @@ function createPlayIcon(): SVGSVGElement {
 
 function createPauseIcon(): SVGSVGElement {
   return createSvgIcon(
+    'pause',
     { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none' },
     [
       { tag: 'rect', attrs: { x: '6', y: '4', width: '4', height: '16' } },
@@ -85,6 +163,7 @@ function createPauseIcon(): SVGSVGElement {
 
 function createStopIcon(): SVGSVGElement {
   return createSvgIcon(
+    'stop',
     { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none' },
     [{ tag: 'rect', attrs: { x: '5', y: '5', width: '14', height: '14', rx: '2' } }]
   );
@@ -92,6 +171,7 @@ function createStopIcon(): SVGSVGElement {
 
 function createRestartIcon(): SVGSVGElement {
   return createSvgIcon(
+    'restart',
     { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
     [
       { tag: 'path', attrs: { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' } },
@@ -102,6 +182,7 @@ function createRestartIcon(): SVGSVGElement {
 
 function createDownloadIcon(): SVGSVGElement {
   return createSvgIcon(
+    'download',
     { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
     [
       { tag: 'path', attrs: { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' } },
@@ -113,6 +194,7 @@ function createDownloadIcon(): SVGSVGElement {
 
 function createMinusIcon(): SVGSVGElement {
   return createSvgIcon(
+    'minus',
     { width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.5', 'stroke-linecap': 'round' },
     [{ tag: 'line', attrs: { x1: '5', y1: '12', x2: '19', y2: '12' } }]
   );
@@ -120,6 +202,7 @@ function createMinusIcon(): SVGSVGElement {
 
 function createPlusIcon(): SVGSVGElement {
   return createSvgIcon(
+    'plus',
     { width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.5', 'stroke-linecap': 'round' },
     [
       { tag: 'line', attrs: { x1: '12', y1: '5', x2: '12', y2: '19' } },
@@ -129,7 +212,7 @@ function createPlusIcon(): SVGSVGElement {
 }
 
 export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {
-  const abcjs = _abcjs ?? await getAbcjs();
+  const renderAbc = _renderAbc ?? await getRenderAbc();
   const trimmedSource = source.trim();
   const wrapper = createDiv();
   wrapper.className = 'abcjs-wrapper';
@@ -143,10 +226,12 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
   let visualObj: TuneObject | null = null;
   try {
-    const renderResult = abcjs.renderAbc(sheetContainer, trimmedSource, {
-      responsive: 'resize',
-      add_classes: true,
-    });
+    const renderResult = await enqueueRender(() =>
+      renderAbc(sheetContainer, trimmedSource, {
+        responsive: 'resize',
+        add_classes: true,
+      })
+    );
     if (renderResult && renderResult.length > 0) {
       visualObj = renderResult[0];
     }
@@ -345,27 +430,30 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
   downloadBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    try {
-      const target = visualObj ?? trimmedSource;
-      const midiData: unknown = abcjs.synth.getMidiFile(target, {
-        midiOutputType: 'encoded',
-        midiTranspose: transposeSteps,
-        qpm: currentBpm,
-      }) as unknown;
-      if (!midiData) return;
-      const dataUrl = Array.isArray(midiData)
-        ? (midiData as unknown[])[0]
-        : midiData;
-      if (typeof dataUrl !== 'string') return;
-      const a = createEl('a');
-      a.href = dataUrl;
-      a.download = 'sheet-music.midi';
-      getActiveDocument().body.appendChild(a);
-      a.click();
-      getActiveDocument().body.removeChild(a);
-    } catch (err) {
-      console.error('MIDI export failed', err);
-    }
+    void (async () => {
+      try {
+        const abcSynth = _abcSynth ?? await getAbcSynth();
+        const target = visualObj ?? trimmedSource;
+        const midiData: unknown = abcSynth.getMidiFile(target, {
+          midiOutputType: 'encoded',
+          midiTranspose: transposeSteps,
+          qpm: currentBpm,
+        }) as unknown;
+        if (!midiData) return;
+        const dataUrl = Array.isArray(midiData)
+          ? (midiData as unknown[])[0]
+          : midiData;
+        if (typeof dataUrl !== 'string') return;
+        const a = createEl('a');
+        a.href = dataUrl;
+        a.download = 'sheet-music.midi';
+        getActiveDocument().body.appendChild(a);
+        a.click();
+        getActiveDocument().body.removeChild(a);
+      } catch (err) {
+        console.error('MIDI export failed', err);
+      }
+    })();
   });
 
   rightBtns.appendChild(bpmControl);
@@ -440,11 +528,12 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
       await audioContext.resume();
     }
 
-    if (abcjs.synth.registerAudioContext) {
-      abcjs.synth.registerAudioContext(audioContext);
+    const abcSynth = _abcSynth ?? await getAbcSynth();
+    if (abcSynth.registerAudioContext) {
+      abcSynth.registerAudioContext(audioContext);
     }
 
-    const sc = new abcjs.synth.SynthController() as AbcSynthController;
+    const sc = new abcSynth.SynthController() as AbcSynthController;
 
     const cursorControl: CursorControl = {
       onStart: () => {
@@ -601,7 +690,7 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
 
     clearHighlights();
     try {
-      const renderResult = abcjs.renderAbc(sheetContainer, trimmedSource, {
+      const renderResult = renderAbc(sheetContainer, trimmedSource, {
         responsive: 'resize',
         add_classes: true,
         visualTranspose: transposeSteps,

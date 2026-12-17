@@ -145,3 +145,32 @@ C D E F |
   assert.equal(transposeVal.classList.contains('is-active'), false);
   assert.equal(sheetContainer.innerHTML, initialSvg, 'Resetting transpose should restore original SVG');
 });
+
+void test('renderAbcBlock paces concurrent renders without dropping or corrupting blocks', async () => {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="c1"></div><div id="c2"></div><div id="c3"></div></body></html>');
+  (global as any).window = dom.window;
+  (global as any).document = dom.window.document;
+  Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+
+  const c1 = dom.window.document.getElementById('c1') as HTMLElement;
+  const c2 = dom.window.document.getElementById('c2') as HTMLElement;
+  const c3 = dom.window.document.getElementById('c3') as HTMLElement;
+  const sample = (title: string) => `
+X:1
+T:${title}
+M: 4/4
+L: 1/4
+K: C
+C D E F |
+`;
+
+  await Promise.all([
+    renderAbcBlock(sample('One'), c1),
+    renderAbcBlock(sample('Two'), c2),
+    renderAbcBlock(sample('Three'), c3),
+  ]);
+
+  assert.ok(c1.querySelector('.abcjs-sheet-container svg'), 'First block should render SVG');
+  assert.ok(c2.querySelector('.abcjs-sheet-container svg'), 'Second block should render SVG');
+  assert.ok(c3.querySelector('.abcjs-sheet-container svg'), 'Third block should render SVG');
+});
