@@ -582,13 +582,9 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
       displayPlay: false,
       displayProgress: false,
     });
+    sc.warp = getWarpPercent();
     const audioParams = transposeSteps !== 0 ? { midiTranspose: transposeSteps } : {};
     await sc.setTune(visualObj, false, audioParams);
-
-    const warp = getWarpPercent();
-    if (warp !== 100) {
-      await sc.setWarp(warp);
-    }
 
     synthController = sc;
     totalDuration = sc.midiBuffer?.duration || 0;

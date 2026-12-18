@@ -107,6 +107,80 @@ C D E F |
   assert.equal(bpmValue.textContent, '140', 'Clicking BPM label should reset to base BPM');
 });
 
+void test('renderAbcBlock applies a changed BPM before the first playback load', async () => {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
+  (global as any).window = dom.window;
+  (global as any).document = dom.window.document;
+  Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+  (dom.window as any).AudioContext = class {
+    state = 'running';
+    async resume() {}
+  };
+  (dom.window as any).requestAnimationFrame = () => 1;
+  (dom.window as any).cancelAnimationFrame = () => {};
+
+  const synthModule = await import('abcjs/src/synth/synth-controller');
+  const SynthController = (synthModule as any).default ?? synthModule;
+  const prototype = SynthController.prototype;
+  const mockedProperties: Record<string, (...args: any[]) => any> = {
+    load: () => {},
+    setTune: function (this: any) {
+      warpAtTuneSetup = this.warp;
+    },
+    setWarp: () => {
+      setWarpCalls++;
+    },
+    play: () => {
+      playCalls++;
+    },
+  };
+  const instanceProperties = new WeakMap<object, Record<string, unknown>>();
+  const originalDescriptors = new Map<string, PropertyDescriptor | undefined>();
+  for (const property of [...Object.keys(mockedProperties), 'warp']) {
+    originalDescriptors.set(property, Object.getOwnPropertyDescriptor(prototype, property));
+    Object.defineProperty(prototype, property, {
+      configurable: true,
+      get(this: object) {
+        return instanceProperties.get(this)?.[property];
+      },
+      set(this: object, value: unknown) {
+        const values = instanceProperties.get(this) ?? {};
+        values[property] = mockedProperties[property] ?? value;
+        instanceProperties.set(this, values);
+      },
+    });
+  }
+  let warpAtTuneSetup: number | undefined;
+  let setWarpCalls = 0;
+  let playCalls = 0;
+
+  try {
+    const container = dom.window.document.getElementById('container') as HTMLElement;
+    await renderAbcBlock(`
+X:1
+T:Playback Tempo Test
+M: 4/4
+L: 1/4
+Q: 1/4=100
+K: C
+C D E F |
+`, container);
+
+    (container.querySelector('.abcjs-bpm-inc-btn') as HTMLButtonElement).click();
+    (container.querySelector('.abcjs-play-btn') as HTMLButtonElement).click();
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+    assert.equal(warpAtTuneSetup, 105, 'The adjusted warp should be set before the tune is prepared');
+    assert.equal(setWarpCalls, 0, 'Initial playback should not prime audio through setWarp');
+    assert.equal(playCalls, 1, 'Playback should start after the tune is prepared');
+  } finally {
+    for (const [property, descriptor] of originalDescriptors) {
+      if (descriptor) Object.defineProperty(prototype, property, descriptor);
+      else delete prototype[property];
+    }
+  }
+});
+
 void test('renderAbcBlock transpose control updates semitone display, re-renders sheet SVG, and resets', async () => {
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
