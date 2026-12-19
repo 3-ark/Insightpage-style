@@ -1,6 +1,5 @@
 import esbuild from "esbuild";
 import sveltePlugin from "esbuild-svelte";
-import { sveltePreprocess } from "svelte-preprocess";
 
 
 const ctx = await esbuild.context({
@@ -15,7 +14,6 @@ const ctx = await esbuild.context({
             css: 'injected',
             dev: true,
         },
-        preprocess: sveltePreprocess(),
     })],
     outfile: 'main.js',
 });

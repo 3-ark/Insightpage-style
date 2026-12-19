@@ -10,7 +10,6 @@ export default tseslint.config(
       'dist/**',
       'dev.config.mjs',
       'release.config.mjs',
-      'rollup.config.js',
     ],
   },
   js.configs.recommended,
