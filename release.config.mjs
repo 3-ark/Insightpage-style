@@ -1,7 +1,6 @@
 import esbuild from "esbuild";
 import sveltePlugin from "esbuild-svelte";
 import process from "process";
-import { sveltePreprocess } from "svelte-preprocess";
 
 
 esbuild.build({
@@ -17,7 +16,6 @@ esbuild.build({
             css: 'injected',
             dev: false,
         },
-        preprocess: sveltePreprocess(),
     })],
     outfile: 'main.js',
 }).catch(() => process.exit(1));
