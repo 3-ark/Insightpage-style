@@ -181,6 +181,84 @@ C D E F |
   }
 });
 
+void test('renderAbcBlock rebuilds synth timing when transposing after playback stops', async () => {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
+  (global as any).window = dom.window;
+  (global as any).document = dom.window.document;
+  Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+  (dom.window as any).AudioContext = class {
+    state = 'running';
+    async resume() {}
+  };
+  (dom.window as any).requestAnimationFrame = () => 1;
+  (dom.window as any).cancelAnimationFrame = () => {};
+
+  const synthModule = await import('abcjs/src/synth/synth-controller');
+  const SynthController = (synthModule as any).default ?? synthModule;
+  const prototype = SynthController.prototype;
+  const tuneLoads: Array<{ visualObj: unknown; userAction: boolean; midiTranspose?: number }> = [];
+  const mockedProperties: Record<string, (...args: any[]) => any> = {
+    load: () => {},
+    setTune: function (this: any, visualObj: unknown, userAction: boolean, audioParams: { midiTranspose?: number }) {
+      tuneLoads.push({ visualObj, userAction, midiTranspose: audioParams?.midiTranspose });
+      this.visualObj = visualObj;
+      this.midiBuffer = { duration: 30 };
+      this.percent = 0.25;
+      this.isLoaded = true;
+      return Promise.resolve();
+    },
+    play: () => {},
+    pause: () => {},
+    restart: () => {},
+    seek: () => {},
+  };
+  const instanceProperties = new WeakMap<object, Record<string, unknown>>();
+  const originalDescriptors = new Map<string, PropertyDescriptor | undefined>();
+  for (const property of [...Object.keys(mockedProperties), 'warp']) {
+    originalDescriptors.set(property, Object.getOwnPropertyDescriptor(prototype, property));
+    Object.defineProperty(prototype, property, {
+      configurable: true,
+      get(this: object) {
+        return instanceProperties.get(this)?.[property];
+      },
+      set(this: object, value: unknown) {
+        const values = instanceProperties.get(this) ?? {};
+        values[property] = mockedProperties[property] ?? value;
+        instanceProperties.set(this, values);
+      },
+    });
+  }
+
+  try {
+    const container = dom.window.document.getElementById('container') as HTMLElement;
+    await renderAbcBlock(`
+X:1
+T:Transpose After Playback
+M: 4/4
+L: 1/4
+K: C
+C D E F |
+`, container);
+
+    (container.querySelector('.abcjs-play-btn') as HTMLButtonElement).click();
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+    assert.equal(tuneLoads[0]?.userAction, false, 'Initial tune setup should defer MIDI generation until play');
+
+    (container.querySelector('.abcjs-stop-btn') as HTMLButtonElement).click();
+    (container.querySelector('.abcjs-transpose-inc-btn') as HTMLButtonElement).click();
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 120));
+
+    assert.equal(tuneLoads[1]?.userAction, true, 'Transposing an initialized synth should rebuild its timing and MIDI');
+    assert.equal(tuneLoads[1]?.midiTranspose, 1, 'The rebuilt synth should use the selected transpose');
+    assert.notEqual(tuneLoads[1]?.visualObj, tuneLoads[0]?.visualObj, 'The synth should use the rerendered score');
+  } finally {
+    for (const [property, descriptor] of originalDescriptors) {
+      if (descriptor) Object.defineProperty(prototype, property, descriptor);
+      else delete prototype[property];
+    }
+  }
+});
+
 void test('renderAbcBlock transpose control updates semitone display, re-renders sheet SVG, and resets', async () => {
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;

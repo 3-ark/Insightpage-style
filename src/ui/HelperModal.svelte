@@ -1,31 +1,33 @@
 <script lang="ts">
   import { debounce, Editor, parseYaml } from "obsidian";
   import type Renderer from "../chartRenderer";
-  import { createEventDispatcher } from "svelte";
   import CollapsibleSection from './CollapsibleSection.svelte';
   import { renderError } from "src/util";
   import type { DataField } from "src/constants/settingsConstants";
 
-  export let editor: Editor;
-  export let renderer: Renderer;
-  export let onclose: (() => void) | undefined = undefined;
+  let {
+    editor,
+    renderer,
+    onclose,
+  }: {
+    editor: Editor;
+    renderer: Renderer;
+    onclose?: () => void;
+  } = $props();
 
-  const dispatch = createEventDispatcher();
-
-  let chartType: string = "bar";
+  let chartType: string = $state("bar");
   let lastChart: HTMLElement | SVGElement | null = null;
-  let tension: number = 20;
-  let width: number = 80;
-  let fill: boolean = false;
-  let labelColors: boolean = false;
-  let startAtZero: boolean = false;
-  let bestFit: boolean = false;
-  let bestFitTitle: string;
-  let bestFitNumber: string = "0";
-  let labels: string = "";
-  let data: DataField[] = [{ dataTitle: "", data: "" }];
-  let chart: string;
-  let previewElement: HTMLDivElement | null = null;
+  let tension: number = $state(20);
+  let width: number = $state(80);
+  let fill: boolean = $state(false);
+  let labelColors: boolean = $state(false);
+  let startAtZero: boolean = $state(false);
+  let bestFit: boolean = $state(false);
+  let bestFitTitle: string | undefined = $state(undefined);
+  let bestFitNumber: string = $state("0");
+  let labels: string = $state("");
+  let data: DataField[] = $state([{ dataTitle: "", data: "" }]);
+  let previewElement: HTMLDivElement | null = $state(null);
 
   const debouncedRenderChart = debounce(
     async (yaml: any, el: HTMLElement) => {
@@ -41,7 +43,7 @@
     true
   );
 
-  $: chart = `type: ${chartType}
+  let chart = $derived(`type: ${chartType}
 labels: [${labels}]
 series:
 ${data
@@ -54,13 +56,13 @@ fill: ${fill}
 beginAtZero: ${startAtZero}
 bestFit: ${bestFit}
 bestFitTitle: ${bestFitTitle}
-bestFitNumber: ${bestFitNumber}`;
+bestFitNumber: ${bestFitNumber}`);
 
-  $: {
+  $effect(() => {
     if (previewElement) {
       debouncedRenderChart(chart, previewElement);
     }
-  }
+  });
 
   function insertChart() {
     let doc = editor.getDoc();
@@ -68,8 +70,7 @@ bestFitNumber: ${bestFitNumber}`;
     if (previewElement) previewElement.empty();
 
     doc.replaceRange("```chart\n" + chart + "\n```", cursor);
-    dispatch("close");
-    if (onclose) onclose();
+    onclose?.();
   }
 </script>
 
@@ -213,7 +214,7 @@ bestFitNumber: ${bestFitNumber}`;
       </table>
       <div class="addMoreButtonContainer">
         <button
-          on:click={() => (data = [...data, { data: "", dataTitle: "" }])}
+          onclick={() => (data = [...data, { data: "", dataTitle: "" }])}
           >Add more</button
         >
       </div>
@@ -269,7 +270,7 @@ bestFitNumber: ${bestFitNumber}`;
   <hr />
 </div>
 <div style="display: flex; justify-content: center; align-items: center;">
-  <button class="mod-cta" on:click={insertChart}>Insert Chart</button>
+  <button class="mod-cta" onclick={insertChart}>Insert Chart</button>
 </div>
 
 <style>

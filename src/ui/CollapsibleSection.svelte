@@ -1,16 +1,18 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+
     // Acknowledgements: https://svelte.dev/repl/a5f4d395b15a44d48a6b2239ef705fc4?version=3.35.0
 
     // based on suggestions from:
     // Inclusive Components by Heydon Pickering https://inclusive-components.design/collapsible-sections/
-    export let headerText: string;
+    let { headerText, children }: { headerText: string; children?: Snippet } = $props();
 
-    let expanded = false;
+    let expanded = $state(false);
 </script>
 
 <div class="collapsible">
     <h3>
-        <button aria-expanded={expanded} on:click={() => expanded = !expanded}>{headerText}
+        <button aria-expanded={expanded} onclick={() => expanded = !expanded}>{headerText}
             <svg viewBox="0 0 20 20" fill="none" >
                 <path class="vert" d="M10 1V19" stroke="currentColor" stroke-width="2"/>
                 <path d="M1 10L19 10" stroke="currentColor" stroke-width="2"/>
@@ -19,7 +21,7 @@
     </h3>
 
     <div class='contents' hidden={!expanded}>
-        <slot></slot>
+        {@render children?.()}
     </div>
 </div>
 

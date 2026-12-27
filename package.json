@@ -1,6 +1,6 @@
 {
     "name": "insightpage-style",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "description": "This Plugin lets you create Charts, render abcjs, popover comment callout within Obsidian to match the styles in insightnote",
     "main": "main.js",
     "scripts": {
@@ -27,16 +27,16 @@
         "obsidian": "^1.16.0",
         "tsx": "^4.23.16",
         "typescript": "^7.1.2",
-        "typescript-eslint": "^8.76.0"
+        "typescript-eslint": "^8.77.0"
     },
     "dependencies": {
-        "@codemirror/view": "6.44.3",
+        "@codemirror/view": "6.44.5",
         "@observablehq/plot": "^0.6.19",
         "@types/leaflet": "^1.9.23",
         "abcjs": "^6.7.3",
         "d3": "^7.9.2",
         "leaflet": "^1.9.4",
-        "svelte": "^5.61.1",
+        "svelte": "^5.63.0",
         "vanilla-picker": "^2.12.3"
     },
     "moduleFileExtensions": [
