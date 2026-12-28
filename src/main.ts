@@ -5,6 +5,7 @@ import type {
   MarkdownFileInfo,
 } from 'obsidian';
 import {
+  MarkdownRenderChild,
   MarkdownView,
   Plugin,
   parseYaml,
@@ -240,9 +241,27 @@ export default class ChartPlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor('observable', renderJsChart);
     this.registerMarkdownCodeBlockProcessor('observableplot', renderJsChart);
 
-    const renderAbc = async (source: string, el: HTMLElement) => {
+    const renderAbc = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      let disposed = false;
+      let cleanupAbc: (() => void) | null = null;
+      const child = new MarkdownRenderChild(el);
+      child.onunload = () => {
+        disposed = true;
+        if (cleanupAbc) {
+          cleanupAbc();
+          cleanupAbc = null;
+        }
+      };
+      ctx.addChild(child);
+
       const { renderAbcBlock } = await import('./abcRenderer');
-      await renderAbcBlock(source, el);
+      if (disposed) return;
+      const cleanup = await renderAbcBlock(source, el);
+      if (disposed) {
+        cleanup();
+      } else {
+        cleanupAbc = cleanup;
+      }
     };
     this.registerMarkdownCodeBlockProcessor('abc', renderAbc);
     this.registerMarkdownCodeBlockProcessor('abcjs', renderAbc);

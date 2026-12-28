@@ -60,7 +60,7 @@ function enqueueRender<T>(task: () => Promise<T> | T): Promise<T> {
   return run;
 }
 
-export async function renderAbcBlock(source: string, container: HTMLElement): Promise<void> {
+export async function renderAbcBlock(source: string, container: HTMLElement): Promise<() => void> {
   const doc = getActiveDocument();
   const renderAbc = _renderAbc ?? await getRenderAbc();
   const trimmedSource = source.trim();
@@ -95,9 +95,19 @@ export async function renderAbcBlock(source: string, container: HTMLElement): Pr
     errDiv.className = 'chart-error';
     errDiv.textContent = `ABC Render Error: ${String(err)}`;
     container.appendChild(errDiv);
-    return;
+    return () => {};
   }
 
+  // Attach controls before mounting wrapper so sheet + controls enter the DOM atomically.
+  const cleanup = setupAbcPlayback(
+    doc,
+    wrapper,
+    sheetContainer,
+    audioControllerContainer,
+    trimmedSource,
+    visualObj,
+    renderAbc,
+  );
   container.appendChild(wrapper);
-  setupAbcPlayback(doc, wrapper, sheetContainer, audioControllerContainer, trimmedSource, visualObj, renderAbc);
+  return cleanup;
 }

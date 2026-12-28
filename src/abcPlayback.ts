@@ -273,7 +273,7 @@ export function setupAbcPlayback(
   trimmedSource: string,
   initialVisualObj: TuneObject | null,
   renderAbc: AbcRenderFn,
-): void {
+): () => void {
   let visualObj = initialVisualObj;
   // Audio Context and Synth Controller state
   let synthController: AbcSynthController | null = null;
@@ -283,6 +283,10 @@ export function setupAbcPlayback(
   let animId: number | null = null;
   let highlightedElements: SVGElement[] = [];
   let lastPlayIcon: 'play' | 'pause' = 'play';
+  let lastDurationValue = -1;
+  let lastDurationText = '0:00';
+  let lastCurrentTimeText = '0:00';
+  let isDestroyed = false;
 
   const rawBpm = visualObj?.getBpm?.();
   const baseBpm = typeof rawBpm === 'number' && Number.isFinite(rawBpm) && rawBpm > 0
@@ -330,15 +334,33 @@ export function setupAbcPlayback(
     highlightedElements = [];
   };
 
+  const updateDurationDisplay = (nextDuration: number) => {
+    if (nextDuration <= 0 || nextDuration === lastDurationValue) return;
+    lastDurationValue = nextDuration;
+    progressSlider.max = nextDuration.toString();
+    const formattedDuration = formatTime(nextDuration);
+    if (formattedDuration !== lastDurationText) {
+      lastDurationText = formattedDuration;
+      durationEl.textContent = formattedDuration;
+    }
+  };
+
+  const updateCurrentTimeDisplay = (seconds: number) => {
+    const formattedCurrent = formatTime(seconds);
+    if (formattedCurrent !== lastCurrentTimeText) {
+      lastCurrentTimeText = formattedCurrent;
+      currentTimeEl.textContent = formattedCurrent;
+    }
+  };
+
   const syncDurationUI = () => {
     if (!synthController?.midiBuffer) return;
     totalDuration = synthController.midiBuffer.duration || totalDuration || 0;
     if (totalDuration > 0) {
-      progressSlider.max = totalDuration.toString();
-      durationEl.textContent = formatTime(totalDuration);
+      updateDurationDisplay(totalDuration);
       const pct = synthController.percent || 0;
       const curTime = pct * totalDuration;
-      currentTimeEl.textContent = formatTime(curTime);
+      updateCurrentTimeDisplay(curTime);
       progressSlider.value = curTime.toString();
     }
   };
@@ -381,11 +403,15 @@ export function setupAbcPlayback(
       restartBtn.disabled = true;
       progressSlider.disabled = true;
       progressSlider.value = '0';
-      currentTimeEl.textContent = '0:00';
+      updateCurrentTimeDisplay(0);
     }
   }
 
   const syncProgress = () => {
+    if (isDestroyed) {
+      animId = null;
+      return;
+    }
     if (synthController && synthController.midiBuffer) {
       syncDurationUI();
     }
@@ -399,11 +425,23 @@ export function setupAbcPlayback(
     getVisualObj: () => visualObj,
     setVisualObj: (nextVisualObj) => { visualObj = nextVisualObj; },
     renderSheet: (steps) => {
-      const renderResult = renderAbc(sheetContainer, trimmedSource, {
+      // Render off-DOM first, then swap atomically to prevent blank flashes or height jumps.
+      const tempContainer = doc.createElement('div');
+      const renderResult = renderAbc(tempContainer, trimmedSource, {
         responsive: 'resize',
         add_classes: true,
         visualTranspose: steps,
       });
+      if (tempContainer.childNodes.length > 0) {
+        if (typeof sheetContainer.replaceChildren === 'function') {
+          sheetContainer.replaceChildren(...Array.from(tempContainer.childNodes));
+        } else {
+          sheetContainer.textContent = '';
+          while (tempContainer.firstChild) {
+            sheetContainer.appendChild(tempContainer.firstChild);
+          }
+        }
+      }
       return renderResult?.[0] ?? null;
     },
     getPlaybackState: () => playbackState,
@@ -415,10 +453,7 @@ export function setupAbcPlayback(
     syncIdleDuration: () => {
       if (!synthController) return;
       totalDuration = synthController.midiBuffer?.duration || totalDuration;
-      if (totalDuration > 0) {
-        durationEl.textContent = formatTime(totalDuration);
-        progressSlider.max = totalDuration.toString();
-      }
+      updateDurationDisplay(totalDuration);
     },
     startProgress: () => { animId = window.requestAnimationFrame(syncProgress); },
     stopProgress: () => {
@@ -515,10 +550,7 @@ export function setupAbcPlayback(
 
     synthController = sc;
     totalDuration = sc.midiBuffer?.duration || 0;
-    if (totalDuration > 0) {
-      durationEl.textContent = formatTime(totalDuration);
-      progressSlider.max = totalDuration.toString();
-    }
+    updateDurationDisplay(totalDuration);
     return sc;
   };
 
@@ -644,10 +676,8 @@ export function setupAbcPlayback(
         updateControlsUI();
         sc.play();
         totalDuration = sc.midiBuffer?.duration || totalDuration;
-        if (totalDuration > 0) {
-          durationEl.textContent = formatTime(totalDuration);
-          progressSlider.max = totalDuration.toString();
-        }
+        updateDurationDisplay(totalDuration);
+        if (isDestroyed) return;
         animId = window.requestAnimationFrame(syncProgress);
       } catch (err) {
         console.error('AbcJS playback error:', err);
@@ -747,10 +777,28 @@ export function setupAbcPlayback(
 
   progressSlider.addEventListener('input', () => {
     const val = parseFloat(progressSlider.value);
-    currentTimeEl.textContent = formatTime(val);
+    updateCurrentTimeDisplay(val);
     if (synthController && totalDuration > 0) {
       clearHighlights();
       synthController.seek(val / totalDuration);
     }
   });
+
+  return () => {
+    isDestroyed = true;
+    bpmToken++;
+    if (bpmTimer !== null) {
+      window.clearTimeout(bpmTimer);
+      bpmTimer = null;
+    }
+    transposeController.destroy();
+    stopPlayback();
+    if (audioContext && audioContext.state !== 'closed' && typeof audioContext.close === 'function') {
+      void audioContext.close().catch(() => {
+        // ignore close errors
+      });
+    }
+    audioContext = null;
+    synthController = null;
+  };
 }
