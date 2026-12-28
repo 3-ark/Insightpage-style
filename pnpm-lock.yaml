@@ -14,9 +14,6 @@ importers:
       '@observablehq/plot':
         specifier: ^0.6.19
         version: 0.6.19
-      '@types/leaflet':
-        specifier: ^1.9.23
-        version: 1.9.23
       abcjs:
         specifier: ^6.7.3
         version: 6.7.3
@@ -48,6 +45,9 @@ importers:
       '@types/jsdom':
         specifier: ^30.0.0
         version: 30.0.0
+      '@types/leaflet':
+        specifier: ^1.9.23
+        version: 1.9.23
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12

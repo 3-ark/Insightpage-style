@@ -48,11 +48,19 @@ jobs:
           fi
           echo "tag=$TAG" >> $GITHUB_OUTPUT
 
-      # Build the plugin
+      # Install dependencies, verify types, run tests, and build the plugin
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Test
+        run: pnpm test
+
       - name: Build
         id: build
         run: |
-          pnpm install
           pnpm build
 
       # Package the required files into a zip

@@ -12,3 +12,4 @@ main.js
 src/settings.ts
 
 data.json
+lint.json
