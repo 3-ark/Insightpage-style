@@ -10,7 +10,6 @@
       "src": ["./src"],
       "src/*": ["./src/*"]
     },
-    "alwaysStrict": true,
     "noImplicitAny": true
   }
 }
