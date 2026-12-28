@@ -489,6 +489,7 @@ export function setupAbcPlayback(
 
   const initSynth = async (): Promise<AbcSynthController | null> => {
     if (synthController) return synthController;
+    if (isDestroyed) return null;
 
     const AudioCtx = window.AudioContext
       || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -500,8 +501,10 @@ export function setupAbcPlayback(
     if (audioContext.state === 'suspended') {
       await audioContext.resume();
     }
+    if (isDestroyed) return null;
 
     const abcSynth = _abcSynth ?? await getAbcSynth();
+    if (isDestroyed) return null;
     if (abcSynth.registerAudioContext) {
       abcSynth.registerAudioContext(audioContext);
     }
@@ -547,6 +550,15 @@ export function setupAbcPlayback(
     const transposeSteps = transposeController.getSteps();
     const audioParams = transposeSteps !== 0 ? { midiTranspose: transposeSteps } : {};
     await sc.setTune(visualObj, false, audioParams);
+    if (isDestroyed) {
+      try {
+        sc.pause();
+        sc.isStarted = false;
+      } catch {
+        // ignore
+      }
+      return null;
+    }
 
     synthController = sc;
     totalDuration = sc.midiBuffer?.duration || 0;
@@ -667,6 +679,7 @@ export function setupAbcPlayback(
     void (async () => {
       try {
         const sc = await initSynth();
+        if (isDestroyed) return;
         if (!sc) {
           playbackState = 'idle';
           updateControlsUI();

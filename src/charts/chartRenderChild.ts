@@ -174,6 +174,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
   private isUnloaded = false;
   private listenersRegistered = false;
   private reloadToken = 0;
+  private reloadTimer: number | null = null;
 
   constructor(
     data: unknown,
