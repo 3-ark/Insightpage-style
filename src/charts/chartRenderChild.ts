@@ -27,6 +27,33 @@ interface TablePosition {
   end: { offset: number };
 }
 
+const RELOAD_DEBOUNCE_MS = 60;
+
+function clearElement(el: HTMLElement): void {
+  if (typeof el.empty === 'function') {
+    el.empty();
+  } else if (typeof el.replaceChildren === 'function') {
+    el.replaceChildren();
+  } else {
+    el.textContent = '';
+  }
+}
+
+function swapFromBuffer(target: HTMLElement, buffer: HTMLElement): void {
+  if (typeof target.replaceChildren === 'function') {
+    target.replaceChildren(...Array.from(buffer.childNodes));
+  } else {
+    clearElement(target);
+    while (buffer.firstChild) {
+      target.appendChild(buffer.firstChild);
+    }
+  }
+}
+
+function createBuffer(el: HTMLElement): HTMLElement {
+  return typeof createDiv === 'function' ? createDiv() : el;
+}
+
 export class PlotJsRenderChild extends MarkdownRenderChild {
   code: string;
   loadPromise: Promise<void> = Promise.resolve();
@@ -34,6 +61,9 @@ export class PlotJsRenderChild extends MarkdownRenderChild {
   renderer: Renderer;
   ownPath: string;
   referencedFiles: Set<string> = new Set();
+  private isUnloaded = false;
+  private listenersRegistered = false;
+  private reloadToken = 0;
 
   constructor(
     code: string,
@@ -50,28 +80,54 @@ export class PlotJsRenderChild extends MarkdownRenderChild {
   }
 
   onload() {
-    this.loadPromise = this.loadAsync();
+    this.isUnloaded = false;
+    this.registerListeners();
+    const token = ++this.reloadToken;
+    this.loadPromise = this.loadAsync(token);
   }
 
-  private async loadAsync() {
-    try {
-      this.chartEl = await this.renderer.renderRaw(
-        this.code,
-        this.containerEl,
-        this.ownPath,
-        (filePath: string) => {
-          this.referencedFiles.add(filePath);
-        }
-      );
-    } catch (error) {
-      renderError(error, this.containerEl);
-    }
-
+  private registerListeners() {
+    if (this.listenersRegistered) return;
+    this.listenersRegistered = true;
     this.renderer.plugin.app?.metadataCache?.on?.(
       'changed',
       this.changeHandler
     );
     this.renderer.plugin.app?.workspace?.on?.('css-change', this.reload);
+  }
+
+  private unregisterListeners() {
+    if (!this.listenersRegistered) return;
+    this.listenersRegistered = false;
+    this.renderer.plugin.app?.metadataCache?.off?.(
+      'changed',
+      this.changeHandler
+    );
+    this.renderer.plugin.app?.workspace?.off?.('css-change', this.reload);
+  }
+
+  private async loadAsync(token: number) {
+    const buffer = createBuffer(this.containerEl);
+    const isDetachedBuffer = buffer !== this.containerEl;
+    try {
+      const nextChartEl = await this.renderer.renderRaw(
+        this.code,
+        buffer,
+        this.ownPath,
+        (filePath: string) => {
+          this.referencedFiles.add(filePath);
+        }
+      );
+      if (this.isUnloaded || token !== this.reloadToken) return;
+      if (isDetachedBuffer) {
+        swapFromBuffer(this.containerEl, buffer);
+      }
+      this.chartEl = nextChartEl;
+    } catch (error) {
+      if (this.isUnloaded || token !== this.reloadToken) return;
+      clearElement(this.containerEl);
+      renderError(error, this.containerEl);
+    }
   }
 
   changeHandler = (...data: unknown[]) => {
@@ -89,23 +145,16 @@ export class PlotJsRenderChild extends MarkdownRenderChild {
   };
 
   reload = () => {
-    this.onunload();
-    void this.onload();
+    if (this.isUnloaded) return;
+    const token = ++this.reloadToken;
+    this.loadPromise = this.loadAsync(token);
   };
 
   onunload() {
-    this.renderer.plugin.app?.metadataCache?.off?.(
-      'changed',
-      this.changeHandler
-    );
-    this.renderer.plugin.app?.workspace?.off?.('css-change', this.reload);
-    if (typeof this.containerEl.empty === 'function') {
-      this.containerEl.empty();
-    } else if (typeof this.containerEl.replaceChildren === 'function') {
-      this.containerEl.replaceChildren();
-    } else {
-      this.containerEl.textContent = '';
-    }
+    this.isUnloaded = true;
+    this.reloadToken++;
+    this.unregisterListeners();
+    clearElement(this.containerEl);
     this.chartEl = null;
   }
 }
@@ -119,6 +168,12 @@ export class ChartRenderChild extends MarkdownRenderChild {
   ownPath: string;
   el: HTMLElement;
   referencedFiles: Set<string> = new Set();
+  private rawData: Record<string, unknown>;
+  private resolvedYaml: Record<string, unknown> | null = null;
+  private isUnloaded = false;
+  private listenersRegistered = false;
+  private reloadToken = 0;
+  private reloadTimer: number | null = null;
 
   constructor(
     data: unknown,
@@ -128,20 +183,85 @@ export class ChartRenderChild extends MarkdownRenderChild {
   ) {
     super(el);
     this.el = el;
-    this.data = isRecord(data) ? data : {};
+    const initialData = isRecord(data) ? data : {};
+    this.rawData = initialData;
+    this.data = initialData;
     this.renderer = renderer;
     this.ownPath = ownPath;
     this.changeHandler = this.changeHandler.bind(this);
     this.reload = this.reload.bind(this);
+    this.handleCssChange = this.handleCssChange.bind(this);
   }
 
   onload() {
-    this.loadPromise = this.loadAsync();
+    this.isUnloaded = false;
+    this.registerListeners();
+    const token = ++this.reloadToken;
+    this.loadPromise = this.loadAsync(token, false);
   }
 
-  private async loadAsync() {
+  private registerListeners() {
+    if (this.listenersRegistered) return;
+    this.listenersRegistered = true;
+    if (this.data.id || (typeof this.data.data === 'string' && this.data.data.trim() !== '')) {
+      this.renderer.plugin.app?.metadataCache?.on?.(
+        'changed',
+        this.changeHandler
+      );
+    }
+    this.renderer.plugin.app?.workspace?.on?.('css-change', this.handleCssChange);
+  }
+
+  private unregisterListeners() {
+    if (!this.listenersRegistered) return;
+    this.listenersRegistered = false;
+    this.renderer.plugin.app?.metadataCache?.off?.(
+      'changed',
+      this.changeHandler
+    );
+    this.renderer.plugin.app?.workspace?.off?.('css-change', this.handleCssChange);
+  }
+
+  private handleCssChange = () => {
+    this.scheduleReload(true);
+  };
+
+  private scheduleReload(reuseResolvedData: boolean) {
+    if (this.isUnloaded) return;
+    if (this.reloadTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.reloadTimer);
+    }
+    const run = () => {
+      this.reloadTimer = null;
+      if (this.isUnloaded) return;
+      const token = ++this.reloadToken;
+      this.loadPromise = this.loadAsync(token, reuseResolvedData);
+    };
+    if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
+      this.reloadTimer = window.setTimeout(run, RELOAD_DEBOUNCE_MS);
+    } else {
+      run();
+    }
+  }
+
+  private async loadAsync(token: number, reuseResolvedData: boolean) {
+    const buffer = createBuffer(this.containerEl);
+    const isDetachedBuffer = buffer !== this.containerEl;
     try {
       const isExternalData = typeof this.data.data === 'string' && this.data.data.trim() !== '';
+
+      if (reuseResolvedData && this.resolvedYaml) {
+        const updatedPrep = await this.renderer.datasetPrep(this.resolvedYaml, this.el);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        if (isDetachedBuffer) {
+          swapFromBuffer(this.containerEl, buffer);
+        }
+        this.prep = updatedPrep;
+        this.chartEl = nextChartEl;
+        return;
+      }
 
       if (isExternalData) {
         const app = this.renderer.plugin.app;
@@ -158,7 +278,9 @@ export class ChartRenderChild extends MarkdownRenderChild {
         }
 
         const res = await customFetch(cleanPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
         const text = await res.text();
+        if (this.isUnloaded || token !== this.reloadToken) return;
         const trimmed = text.trim();
 
         let rawRows: Record<string, unknown>[] = [];
@@ -187,18 +309,26 @@ export class ChartRenderChild extends MarkdownRenderChild {
         );
 
         const mergedYaml = {
-          ...this.data,
-          labels: this.data.labels ?? tableData.labels,
+          ...this.rawData,
+          labels: this.rawData.labels ?? tableData.labels,
           tableRows,
-          series: this.data.series ?? tableData.dataFields.map((df) => ({
+          series: this.rawData.series ?? tableData.dataFields.map((df) => ({
             title: df.dataTitle,
             data: df.data,
           })),
         };
 
         this.data = mergedYaml;
+        this.resolvedYaml = mergedYaml;
         const updatedPrep = await this.renderer.datasetPrep(mergedYaml, this.el);
-        this.chartEl = await this.renderer.renderRaw(updatedPrep, this.containerEl, this.ownPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        if (isDetachedBuffer) {
+          swapFromBuffer(this.containerEl, buffer);
+        }
+        this.prep = updatedPrep;
+        this.chartEl = nextChartEl;
       } else if (typeof this.data.id === 'string' && this.data.id) {
         const activeFile = this.renderer.plugin.app?.workspace?.getActiveFile() ?? null;
         const activePath = activeFile ? activeFile.path : '';
@@ -275,6 +405,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         }
 
         const fullNoteText = await this.renderer.plugin.app.vault.cachedRead(fileToRead);
+        if (this.isUnloaded || token !== this.reloadToken) return;
         let tableString = '';
 
         if (pos && pos.start && pos.end) {
@@ -324,6 +455,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         } catch {
           throw new Error('There is no table at that id and/or file');
         }
+        if (this.isUnloaded || token !== this.reloadToken) return;
 
         let tableRows: Record<string, unknown>[] = [];
         try {
@@ -345,25 +477,33 @@ export class ChartRenderChild extends MarkdownRenderChild {
           })),
         };
 
+        this.resolvedYaml = mergedYaml;
         const updatedPrep = await this.renderer.datasetPrep(mergedYaml, this.el);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        if (isDetachedBuffer) {
+          swapFromBuffer(this.containerEl, buffer);
+        }
         this.prep = updatedPrep;
-        this.chartEl = await this.renderer.renderRaw(updatedPrep, this.containerEl, this.ownPath);
+        this.chartEl = nextChartEl;
       } else {
+        this.resolvedYaml = this.data;
         const preparedData = await this.renderer.datasetPrep(this.data, this.el);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        const nextChartEl = await this.renderer.renderRaw(preparedData, buffer, this.ownPath);
+        if (this.isUnloaded || token !== this.reloadToken) return;
+        if (isDetachedBuffer) {
+          swapFromBuffer(this.containerEl, buffer);
+        }
         this.prep = preparedData;
-        this.chartEl = await this.renderer.renderRaw(preparedData, this.containerEl, this.ownPath);
+        this.chartEl = nextChartEl;
       }
     } catch (error) {
+      if (this.isUnloaded || token !== this.reloadToken) return;
+      clearElement(this.el);
       renderError(error, this.el);
     }
-
-    if (this.data.id || (typeof this.data.data === 'string' && this.data.data.trim() !== '')) {
-      this.renderer.plugin.app?.metadataCache?.on?.(
-        'changed',
-        this.changeHandler
-      );
-    }
-    this.renderer.plugin.app?.workspace?.on?.('css-change', this.reload);
   }
 
   changeHandler = (...data: unknown[]) => {
@@ -380,28 +520,30 @@ export class ChartRenderChild extends MarkdownRenderChild {
       this.referencedFiles.has(name);
 
     if (isTargetFile) {
+      this.resolvedYaml = null;
       this.reload();
     }
   };
 
   reload = () => {
-    this.onunload();
-    void this.onload();
+    if (this.isUnloaded) return;
+    if (this.reloadTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.reloadTimer);
+      this.reloadTimer = null;
+    }
+    const token = ++this.reloadToken;
+    this.loadPromise = this.loadAsync(token, false);
   };
 
   onunload() {
-    this.renderer.plugin.app?.metadataCache?.off?.(
-      'changed',
-      this.changeHandler
-    );
-    this.renderer.plugin.app?.workspace?.off?.('css-change', this.reload);
-    if (typeof this.el.empty === 'function') {
-      this.el.empty();
-    } else if (typeof this.el.replaceChildren === 'function') {
-      this.el.replaceChildren();
-    } else {
-      this.el.textContent = '';
+    this.isUnloaded = true;
+    this.reloadToken++;
+    if (this.reloadTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.reloadTimer);
+      this.reloadTimer = null;
     }
+    this.unregisterListeners();
+    clearElement(this.el);
     this.chartEl = null;
   }
 }

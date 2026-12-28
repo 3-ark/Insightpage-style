@@ -26,6 +26,36 @@ export {
   type PreparedChart,
 };
 
+function clearElement(el: HTMLElement): void {
+  if (typeof el.empty === 'function') {
+    el.empty();
+  } else if (typeof el.replaceChildren === 'function') {
+    el.replaceChildren();
+  } else {
+    el.textContent = '';
+  }
+}
+
+function replaceWithNode(el: HTMLElement, node: HTMLElement | SVGElement): void {
+  if (typeof el.replaceChildren === 'function') {
+    el.replaceChildren(node);
+  } else {
+    clearElement(el);
+    el.appendChild(node);
+  }
+}
+
+function replaceWithBuffer(el: HTMLElement, buffer: HTMLElement): void {
+  if (typeof el.replaceChildren === 'function') {
+    el.replaceChildren(...Array.from(buffer.childNodes));
+  } else {
+    clearElement(el);
+    while (buffer.firstChild) {
+      el.appendChild(buffer.firstChild);
+    }
+  }
+}
+
 export default class Renderer {
   plugin: ChartPlugin;
 
@@ -52,20 +82,15 @@ export default class Renderer {
     sourcePath: string = '',
     onFileReferenced?: (filePath: string) => void
   ): Promise<HTMLElement | SVGElement | null> {
-    if (typeof el.empty === 'function') {
-      el.empty();
-    } else if (typeof el.replaceChildren === 'function') {
-      el.replaceChildren();
-    } else {
-      el.textContent = '';
+    if (!data) {
+      clearElement(el);
+      return null;
     }
-
-    if (!data) return null;
 
     try {
       // 1. Pre-rendered DOM / SVG element
       if (data instanceof HTMLElement || data instanceof SVGElement) {
-        el.appendChild(data);
+        replaceWithNode(el, data);
         return data;
       }
 
@@ -80,7 +105,7 @@ export default class Renderer {
             customEl.classList.add('chart-centered');
             customEl.style.width = dataObj.width;
           }
-          el.appendChild(customEl);
+          replaceWithNode(el, customEl);
           return customEl;
         }
 
@@ -92,7 +117,7 @@ export default class Renderer {
             plotEl.classList.add('chart-centered');
             plotEl.style.width = dataObj.width;
           }
-          el.appendChild(plotEl);
+          replaceWithNode(el, plotEl);
           return plotEl;
         }
 
@@ -100,7 +125,7 @@ export default class Renderer {
         if (Array.isArray(dataObj.marks)) {
           const PlotInst = getLoadedPlot() ?? await getPlot();
           const plotEl = PlotInst.plot(dataObj);
-          el.appendChild(plotEl);
+          replaceWithNode(el, plotEl);
           return plotEl;
         }
 
@@ -137,7 +162,25 @@ export default class Renderer {
       }
 
       // 5. JavaScript code string execution (supports async/await and auto-return of last expression)
+      // Render into a detached buffer first so existing DOM stays visible until async work completes.
       if (typeof data === 'string') {
+        if (typeof createDiv === 'function') {
+          const buffer = createDiv();
+          const result = await executePlotJs(
+            data,
+            buffer,
+            this.plugin?.app,
+            sourcePath,
+            onFileReferenced
+          );
+          if (buffer.childNodes.length > 0) {
+            replaceWithBuffer(el, buffer);
+          } else {
+            clearElement(el);
+          }
+          return result;
+        }
+        clearElement(el);
         return await executePlotJs(
           data,
           el,
@@ -147,8 +190,10 @@ export default class Renderer {
         );
       }
 
+      clearElement(el);
       return null;
     } catch (error) {
+      clearElement(el);
       renderError(error, el);
       return null;
     }

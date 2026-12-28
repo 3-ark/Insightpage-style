@@ -54,6 +54,15 @@ export class AbcTransposeController {
     this.resumeAfterTranspose = false;
   }
 
+  destroy(): void {
+    this.resumeAfterTranspose = false;
+    this.token++;
+    if (this.timer !== null) {
+      window.clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
   flushPendingRender(): void {
     if (this.timer === null) return;
     window.clearTimeout(this.timer);

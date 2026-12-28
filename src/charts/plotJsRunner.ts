@@ -283,7 +283,7 @@ export async function executePlotJs(
       }
     }
   } finally {
-    if (windowWithDisplay) {
+    if (windowWithDisplay && windowWithDisplay.display === display) {
       if (prevWindowDisplay !== undefined) {
         windowWithDisplay.display = prevWindowDisplay;
       } else {

@@ -5,7 +5,7 @@ import sveltePlugin from "esbuild-svelte";
 const ctx = await esbuild.context({
     entryPoints: ['src/main.ts'],
     bundle: true,
-    external: ['obsidian', '@codemirror/state', '@codemirror/view'],
+    external: ['obsidian', 'moment', '@codemirror/state', '@codemirror/view'],
     format: 'cjs',
     minify: true,
     logLevel: "info",
