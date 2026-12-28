@@ -51,8 +51,7 @@ function swapFromBuffer(target: HTMLElement, buffer: HTMLElement): void {
 }
 
 function createBuffer(el: HTMLElement): HTMLElement {
-  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  return doc ? doc.createElement('div') : el;
+  return typeof createDiv === 'function' ? createDiv() : el;
 }
 
 export class PlotJsRenderChild extends MarkdownRenderChild {

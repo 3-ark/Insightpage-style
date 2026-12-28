@@ -426,7 +426,7 @@ export function setupAbcPlayback(
     setVisualObj: (nextVisualObj) => { visualObj = nextVisualObj; },
     renderSheet: (steps) => {
       // Render off-DOM first, then swap atomically to prevent blank flashes or height jumps.
-      const tempContainer = doc.createElement('div');
+      const tempContainer = createDiv();
       const renderResult = renderAbc(tempContainer, trimmedSource, {
         responsive: 'resize',
         add_classes: true,

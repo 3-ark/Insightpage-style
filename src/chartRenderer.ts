@@ -164,9 +164,8 @@ export default class Renderer {
       // 5. JavaScript code string execution (supports async/await and auto-return of last expression)
       // Render into a detached buffer first so existing DOM stays visible until async work completes.
       if (typeof data === 'string') {
-        const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-        if (doc) {
-          const buffer = doc.createElement('div');
+        if (typeof createDiv === 'function') {
+          const buffer = createDiv();
           const result = await executePlotJs(
             data,
             buffer,
