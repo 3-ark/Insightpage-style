@@ -52,19 +52,25 @@ K: G
 
 ---
 
-### 2. Observable Plot & Charts (`plot`, `observable`, `chart`)
+### 2. Charts, Dashboards & Infographics (`chart`, `plot`, `observable`)
 
-Create interactive, responsive charts using YAML configurations or JavaScript code leveraging [Observable Plot](https://observablehq.com/@observablehq/plot) and [D3](https://d3js.org/).
+Turn data into interactive, responsive visualizations in your notes. Use the `chart` block for common chart types with a compact YAML configuration, or use `plot` / `observable` when you want to build a custom visualization with [Observable Plot](https://observablehq.com/@observablehq/plot) and [D3](https://d3js.org/).
+
+Charts are useful on their own or as part of a larger note: combine multiple charts with headings, tables, and callouts to make a dashboard, report, or infographic.
 
 <p align="center">
   <img src="assets/feature-chart.png" alt="Observable Plot and Charts Preview" width="100%" />
 </p>
 
-#### YAML Chart Examples (`chart`)
+#### YAML Chart DSL (`chart`)
+
+Choose a chart type such as `bar`, `line`, `scatter`, `pie`, `doughnut`, `polararea`, `radar`, or `sankey`. Chart options depend on the selected type; the examples below show common patterns.
+
+Chart data can come from inline `series`, a Markdown table in the note, or a separate data file in your vault. For a table, set `id` to its block ID. For an external file, set `data` to its vault-relative path. CSV, TSV, and JSON files are supported, so you can keep a dataset separate from the note and point the chart DSL at it directly.
 
 ##### Shared / Universal DSL Configurations
 
-All chart types (`bar`, `line`, `scatter`, `pie`, `doughnut`, `radar`, `polararea`, `sankey`) support a set of unified, universal configuration options:
+The chart DSL uses shared configuration keys across chart types. Some settings are specific to particular types, as shown in the **Supported In** column.
 
 | Option | Type | Supported In | Description |
 |---|---|---|---|
@@ -81,7 +87,26 @@ All chart types (`bar`, `line`, `scatter`, `pie`, `doughnut`, `radar`, `polarare
 | `xMin` / `xMax`, `yMin` / `yMax` | number | `bar`, `line`, `scatter` | Axis bounds/domains. |
 | `beginAtZero` | boolean | `bar`, `line`, `radar` | Whether numeric scale begins at zero (default: `true` for linear). |
 
-##### Line & Bar Chart with Shared Configurations
+##### Chart DSL with an external CSV
+
+This example uses the countries dataset from the [examples folder](https://github.com/3-ark/Insightpage-style/tree/main/examples/5-Data/datasets). Put the data file in your vault and adjust the path to match its location.
+
+````markdown
+```chart
+type: scatter
+data: 5-Data/datasets/countries.csv
+fill: Density
+xScale: log
+yScale: log
+x:
+  label: "Land Area (km²)"
+y:
+  label: "Population"
+trending: true
+```
+````
+
+##### Line Chart
 
 ````markdown
 ```chart
@@ -165,7 +190,7 @@ series:
 ```
 ````
 
-#### JavaScript Observable Plot Codeblocks (`plot`, `observable`)
+#### JavaScript Observable Plot Codeblocks (`plot`, `observable`, `observableplot`)
 
 Execute custom Observable Plot JavaScript code with full access to `Plot`, `d3`, `el`, `app`, and vault `fetch()`.
 
@@ -205,9 +230,9 @@ return Plot.plot({
 ```
 ````
 
-#### Rendering from Markdown Tables in the Same Note
+#### Using Markdown Tables as Chart Data
 
-You can use any Markdown table in the same note as the data source for Observable Plot! Simply refer to `table` directly in your `plot` block, or specify `// table: #my-table-id`:
+Use a table in the same note as the data source for either chart style. In a `chart` block, set `id` to the table's block ID. In a `plot` block, refer to the table by its generated identifier or add a `// table: #my-table-id` comment to select it explicitly:
 
 ````markdown
 | Location | Density | Population | Land area (km2) |
