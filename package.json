@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "node dev.config.mjs",
         "build": "node release.config.mjs",
+        "typecheck": "tsc --noEmit",
         "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
         "test": "tsx --test tests/*.test.ts"
     },

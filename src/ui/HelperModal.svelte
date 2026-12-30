@@ -30,7 +30,7 @@
   let previewElement: HTMLDivElement | null = $state(null);
 
   const debouncedRenderChart = debounce(
-    async (yaml: any, el: HTMLElement) => {
+    async (yaml: string, el: HTMLElement) => {
       if (previewElement) previewElement.empty();
       try {
         const prepared = await renderer.datasetPrep(parseYaml(yaml), el);
