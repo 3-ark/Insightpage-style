@@ -1,3 +1,11 @@
+import { isRecord } from 'src/shared/typeGuards';
+
+/**
+ * Coerces an unknown value into a plain chart config record, returning {} otherwise.
+ */
+export function asChartConfig(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
 
 /**
  * Coerces a string or number value to a string, returning undefined otherwise.

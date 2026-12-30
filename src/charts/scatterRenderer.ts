@@ -3,6 +3,7 @@ import { isRecord } from 'src/shared/typeGuards';
 
 import type { MarkLineConfig, TrendlineConfig } from './chartConfig';
 import {
+  asChartConfig,
   asString,
   isLogScale,
   extractMarkLines,
@@ -37,10 +38,6 @@ interface TabularMeta {
 
 interface ScatterData extends Array<ScatterPoint> {
   __tabularMeta?: TabularMeta;
-}
-
-function asChartConfig(value: unknown): ChartConfig {
-  return typeof value === 'object' && value !== null ? value as ChartConfig : {};
 }
 
 function asDataRows(value: unknown): DataRow[] {

@@ -1,4 +1,5 @@
 import { createSvgIcon as createSharedSvgIcon } from './shared/svgIcons';
+import { getActiveDocument } from './shared/domUtils';
 
 export interface AbcControlsRefs {
   controlsBar: HTMLDivElement;
@@ -15,13 +16,6 @@ export interface AbcControlsRefs {
   transposeDecBtn: HTMLButtonElement;
   transposeValueEl: HTMLSpanElement;
   transposeIncBtn: HTMLButtonElement;
-}
-
-function getActiveDocument(): Document {
-  if (typeof window === 'undefined') {
-    throw new Error('Document unavailable');
-  }
-  return window.document;
 }
 
 const svgTemplateCache = new WeakMap<Document, Map<string, SVGSVGElement>>();

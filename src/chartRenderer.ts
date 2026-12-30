@@ -1,5 +1,6 @@
 import type { MarkdownPostProcessorContext } from 'obsidian';
 import { renderError } from 'src/util';
+import { clearElement } from 'src/shared/domUtils';
 import type ChartPlugin from 'src/main';
 import { createCustomFetch, toTFile } from './charts/customFetch';
 import {
@@ -25,16 +26,6 @@ export {
   tryParseDate,
   type PreparedChart,
 };
-
-function clearElement(el: HTMLElement): void {
-  if (typeof el.empty === 'function') {
-    el.empty();
-  } else if (typeof el.replaceChildren === 'function') {
-    el.replaceChildren();
-  } else {
-    el.textContent = '';
-  }
-}
 
 function replaceWithNode(el: HTMLElement, node: HTMLElement | SVGElement): void {
   if (typeof el.replaceChildren === 'function') {
