@@ -14,6 +14,7 @@
     "license": "AGPL-3.0",
     "devDependencies": {
         "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.5",
         "@eslint/js": "^10.0.1",
         "@tsconfig/svelte": "^5.0.9",
         "@types/d3": "^7.4.3",
@@ -31,7 +32,6 @@
         "typescript-eslint": "^8.79.0"
     },
     "dependencies": {
-        "@codemirror/view": "6.44.5",
         "@observablehq/plot": "^0.6.19",
         "abcjs": "^6.7.3",
         "d3": "^7.9.2",
