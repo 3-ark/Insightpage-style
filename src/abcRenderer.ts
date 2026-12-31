@@ -1,6 +1,6 @@
 import type { TuneObject } from 'abcjs';
 import { setupAbcPlayback } from './abcPlayback';
-import { getActiveDocument } from './shared/domUtils';
+import { getActiveDocument } from './lib/domUtils';
 
 type AbcRenderFn = typeof import('abcjs')['renderAbc'];
 

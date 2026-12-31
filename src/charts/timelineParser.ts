@@ -1,5 +1,5 @@
-import { isRecord } from '../shared/typeGuards';
-import { splitMarkdownTableRow, parseMarkdownTableRows } from '../shared/tableParser';
+import { isRecord } from '../lib/typeGuards';
+import { splitMarkdownTableRow, parseMarkdownTableRows } from '../lib/tableParser';
 
 export { splitMarkdownTableRow, parseMarkdownTableRows };
 

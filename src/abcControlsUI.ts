@@ -1,5 +1,5 @@
-import { createSvgIcon as createSharedSvgIcon } from './shared/svgIcons';
-import { getActiveDocument } from './shared/domUtils';
+import { createSvgIcon as createSharedSvgIcon } from './lib/svgIcons';
+import { getActiveDocument } from './lib/domUtils';
 
 export interface AbcControlsRefs {
   controlsBar: HTMLDivElement;

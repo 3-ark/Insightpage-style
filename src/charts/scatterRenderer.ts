@@ -1,5 +1,5 @@
 import type * as Plot from '@observablehq/plot';
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 
 import type { MarkLineConfig, TrendlineConfig } from './chartConfig';
 import {

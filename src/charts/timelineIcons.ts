@@ -1,4 +1,4 @@
-import { createSvgIcon, setButtonIcon } from '../shared/svgIcons';
+import { createSvgIcon, setButtonIcon } from '../lib/svgIcons';
 
 export function createTlSvgIcon(
   attrs: Record<string, string>,

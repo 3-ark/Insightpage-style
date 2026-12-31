@@ -1,6 +1,6 @@
 import type { MarkdownPostProcessorContext } from 'obsidian';
 import { renderError } from 'src/util';
-import { clearElement } from 'src/shared/domUtils';
+import { clearElement } from 'src/lib/domUtils';
 import type ChartPlugin from 'src/main';
 import { createCustomFetch, toTFile } from './charts/customFetch';
 import {

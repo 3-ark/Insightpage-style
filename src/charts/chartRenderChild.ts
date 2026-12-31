@@ -6,9 +6,9 @@ import {
   rowsToTableData,
   coerceTableRow,
 } from 'src/chartFromTable';
-import { isRecord } from 'src/shared/typeGuards';
-import { clearElement } from 'src/shared/domUtils';
-import { parseMarkdownTableRows } from 'src/shared/tableParser';
+import { isRecord } from 'src/lib/typeGuards';
+import { clearElement } from 'src/lib/domUtils';
+import { parseMarkdownTableRows } from 'src/lib/tableParser';
 import { parseCsvOrTsv } from './tabularDataParser';
 import { toTFile, createCustomFetch } from './customFetch';
 import type Renderer from '../chartRenderer';

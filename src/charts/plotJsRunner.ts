@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 import * as obsidian from 'obsidian';
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 import { extractTablesFromMarkdown, extractTablesFromDom } from 'src/chartFromTable';
 import { createCustomFetch, resolveTargetMarkdownFile } from './customFetch';
 import { getPlot, getD3, getLoadedPlot, getLoadedD3 } from './plotInstance';

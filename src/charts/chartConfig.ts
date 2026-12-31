@@ -1,4 +1,4 @@
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 
 /**
  * Coerces an unknown value into a plain chart config record, returning {} otherwise.

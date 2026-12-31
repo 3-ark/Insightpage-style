@@ -1,6 +1,6 @@
 import { MarkdownRenderChild, parseYaml } from 'obsidian';
 import type { MarkdownPostProcessorContext } from 'obsidian';
-import { isRecord } from './shared/typeGuards';
+import { isRecord } from './lib/typeGuards';
 import { renderError } from './util';
 
 let _leaflet: typeof import('leaflet') | null = null;

@@ -1,5 +1,5 @@
 import type { CursorControl, NoteTimingEvent, TuneObject } from 'abcjs';
-import { setButtonIcon } from './shared/svgIcons';
+import { setButtonIcon } from './lib/svgIcons';
 import { AbcTransposeController } from './abcTranspose';
 import type { TransposeSynthController } from './abcTranspose';
 import { createAbcControlsBar, createPauseIcon, createPlayIcon } from './abcControlsUI';

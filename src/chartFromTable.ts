@@ -1,7 +1,7 @@
 import type { CachedMetadata, Editor } from 'obsidian';
 import { Notice } from 'obsidian';
 import type { DataField } from 'src/constants/settingsConstants';
-import { splitMarkdownTableRow, parseMarkdownTableRows } from './shared/tableParser';
+import { splitMarkdownTableRow, parseMarkdownTableRows } from './lib/tableParser';
 
 export async function chartFromTable(editor: Editor, layout: 'columns' | 'rows'): Promise<void> {
     const {labels, dataFields} = await generateTableData(editor.getSelection(), layout);
