@@ -1,18 +1,54 @@
 # InsightPage Style
 
-**InsightPage Style** is an Obsidian plugin that enhances your notes with rich visual components, interactive diagrams, inline comments, music notation, zoomable timelines, and embedded maps.
+**InsightPage Style** is an Obsidian Markdown renderer that turns fenced code blocks into interactive charts, sheet music, timelines, maps, inline comments, and other visual components.
 
 <p align="center">
   <img src="assets/demo-preview.gif" alt="InsightPage Style Live Interactive Features Demo" width="100%" />
 </p>
 
-> 💡 **Quick Preview**: InsightPage Style turns Markdown code blocks into interactive ABC sheet music players, dynamic Observable Plot & charts, inline popover comments, zoomable timelines, and interactive Leaflet maps directly within Obsidian.
+> **Quick preview:** InsightPage Style turns Markdown code blocks into interactive sheet music, charts, plots, timelines, and maps, and adds inline popover comments.
 
 ---
 
 ## Examples
 
-[Here](https://github.com/3-ark/Insightpage-style/tree/main/examples) are some examples, you can put them in your vault to test
+Try the [example notes](https://github.com/3-ark/Insightpage-style/tree/main/examples) in your vault to see each feature in action.
+
+### Choose a block
+
+| What you want | Use |
+|---|---|
+| Sheet music with playback | `abc` |
+| A common chart from data | `chart` |
+| A custom Observable Plot visualization | `plot` |
+| A zoomable event timeline | `timeline` |
+| An interactive map | `map` |
+| An inline note or reminder | `::cmt[]` |
+| Switchable note sections* | `tabs` |
+
+Most features use a fenced code block with the feature name. Put the configuration or data inside the block, as shown in the examples below.
+
+\*Tabs require a compatible tab-panels plugin.
+
+---
+
+## Tab Panels for Markdown Notes
+
+Use a `tabs` code block and start each panel with `---` followed by its title:
+
+````markdown
+```tabs
+--- Overview
+Summary goes here.
+--- Details
+Specifications go here.
+```
+````
+
+Recommended plugins for rendering tab panels:
+
+- [**obsidian-tab-panels** by 3-ark](https://github.com/3-ark/obsidian-tab-panels)
+- [**obsidian-tab-panels** by GnoxNahte](https://github.com/GnoxNahte/obsidian-tab-panels)
 
 ---
 

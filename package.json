@@ -1,7 +1,7 @@
 {
     "name": "insightpage-style",
     "version": "1.4.4",
-    "description": "This Plugin lets you create Charts, render abcjs, popover comment callout within Obsidian to match the styles in insightnote",
+    "description": "Render interactive charts, sheet music, timelines, maps, and popover comments from Markdown in Obsidian.",
     "main": "main.js",
     "scripts": {
         "dev": "node dev.config.mjs",

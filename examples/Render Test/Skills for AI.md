@@ -19,9 +19,38 @@ Use these extensions in addition to standard Markdown and Mermaid.
 
 Use different fence lengths for nested code fences.
 
+## Choose a Feature
+
+| Need | Syntax |
+|---|---|
+| Sheet music and playback | `abc` or `abcjs` |
+| Common chart from inline, table, or file data | `chart` |
+| Custom JavaScript visualization | `plot` or `observableplot` |
+| Zoomable events over time | `timeline` |
+| Geographic data and overlays | `map` or `leaflet` |
+| Inline comment or reminder | `::cmt[]` or `::cmt{}` |
+| Switchable sections | `tabs` |
+
+Use the simplest matching feature. Prefer `chart` for standard chart types and `plot` for custom visualizations. Keep configuration inside the fenced block; use different fence lengths when nesting examples.
+
+## ABC Sheet Music
+
+Use `abc` or `abcjs` for ABC notation. Playback controls, tempo adjustment, transposition, MIDI download, and source copy are provided by the renderer.
+
+````markdown
+```abc
+X: 1
+T: Ode to Joy
+M: 4/4
+L: 1/4
+K: G
+|: E E F G | G F E D | C C D E | E3/2 D/ D2 :|
+```
+````
+
 ## Tabs
 
-Use `tabs` for switchable sections. Start each tab with `--- <Tab Title>`.
+Use `tabs` for switchable sections with a compatible tab-panels plugin. Start each panel with `---` followed by its title.
 
 ````markdown
 ```tabs
@@ -130,7 +159,7 @@ All Chart DSL charts share a consistent set of configuration keys:
 
 | Category | Options & Syntax | Description | Supported Chart Types |
 | --- | --- | --- | --- |
-| **Chart Types** | `type: bar` \| `line` \| `pie` \| `donut` (`doughnut`) \| `polararea` \| `radar` \| `sankey` \| `scatter` (`point`, `scatterplot`) | Specify the visualization type to render. | All Chart Types |
+| **Chart Types** | `type: bar` \| `line` \| `pie` \| `doughnut` (`donut`) \| `polararea` \| `radar` \| `sankey` \| `scatter` (`point`, `scatterplot`) | Specify the visualization type to render. | All Chart Types |
 | **Data Sourcing** | `id: table-id` / `table: "#table-id"` <br> `data: path/to/file.csv` <br> `source:` / `file:` / `dataset:` | Bind directly to markdown tables (with or without `#` / `^` prefixes) or external CSV / TSV / JSON data files. | All Chart Types |
 | **Mark Lines** | `markLines:` / `markLine:` / `marks:` <br> `- { y: 80, label: "Target", style: dashed, color: "#10b981", strokeWidth: 1.5 }` <br> `- { x: 50, label: "Threshold", style: dotted }` <br> `- { x: "Q3", label: "Milestone" }` | Add horizontal (`y:`) or vertical (`x:`) reference threshold lines with labels and custom styling (`solid`, `dashed`, `dotted`). Supports both numeric and categorical coordinates. | Bar, Line, Scatter |
 | **Scales & Log Scales** | `xScale: log` / `yScale: log` <br> `xLog: true` / `yLog: true` <br> `scales: { x: { type: log }, y: { type: log } }` | Switch axis scale to logarithmic. Automatically suppresses 0-baseline collision on log scales. | Bar, Line, Scatter |
@@ -384,8 +413,8 @@ Plot.plot({
 
 ## Inline Comment
 
-Use `::cmt[]` for interactive comments/popovers.
+Use `::cmt[Comment text]` or `::cmt{Comment text}` for an inline comment popover.
 
 ```markdown
-::cmt[💡 example. This is a comment.]
+This is a key insight ::cmt[🎯 Remember to review this before the presentation.].
 ```
