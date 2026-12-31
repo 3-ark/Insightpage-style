@@ -63,6 +63,30 @@ void test('subscript renders as a styled span in live preview', () => {
   view.destroy();
 });
 
+void test('editor decorations reuse script ranges across selection changes and refresh after edits', () => {
+  const view = new EditorView({
+    state: EditorState.create({
+      doc: '~down~ tail',
+      selection: EditorSelection.cursor(2),
+      extensions: [subscriptSuperscriptEditorExtension],
+    }),
+    parent: document.createElement('div'),
+  });
+
+  assert.equal(view.dom.textContent, '~down~ tail');
+
+  view.dispatch({ selection: EditorSelection.cursor(8) });
+  assert.equal(view.dom.textContent, 'down tail');
+
+  view.dispatch({
+    changes: { from: 7, to: 11, insert: '^up^' },
+    selection: EditorSelection.cursor(9),
+  });
+  assert.equal(view.dom.textContent, 'down ^up^');
+
+  view.destroy();
+});
+
 void test('transformSubscriptSuperscriptHtml correctly converts superscript and subscript syntax', () => {
   const input = 'This ^**note**^ *demonstrates* ~the~ various ==***"Markdown"***== rendering capabilities of InsightPage ~~***"笔记"***~~.';
   const output = transformSubscriptSuperscriptHtml(input);
