@@ -309,7 +309,7 @@ void test('ChartSettingTab edits and resets code block languages without refresh
     (d) => 'type' in d && d.type === 'group' && d.heading === 'Code block languages',
   );
   assert.ok(langGroup && 'items' in langGroup && langGroup.items, 'Should define Code block languages group');
-  assert.equal(langGroup.items.length, 6, 'Should define all 6 code block language categories');
+  assert.equal(langGroup.items.length, 5, 'Should define all 5 code block language categories');
 
   const plotItem = langGroup.items.find((item) => 'id' in item && item.id === 'code-block-language-plot');
   assert.ok(plotItem && 'render' in plotItem && plotItem.render, 'Should define Observable Plot setting item');

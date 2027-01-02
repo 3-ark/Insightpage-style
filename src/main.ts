@@ -225,16 +225,6 @@ export default class ChartPlugin extends Plugin {
     });
     this.registerEditorExtension(subscriptSuperscriptEditorExtension);
 
-    const renderAdvancedChart = async (data: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      const renderer = await this.getRenderer();
-      try {
-        const parsed = JSON.parse(data) as unknown;
-        await renderer.renderRaw(parsed, el, ctx?.sourcePath ?? '');
-      } catch {
-        await renderer.renderRaw(data, el, ctx?.sourcePath ?? '');
-      }
-    };
-
     const renderJsChart = async (code: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
       const renderer = await this.getRenderer();
       await renderer.renderPlotJs(code, el, ctx);
@@ -292,7 +282,6 @@ export default class ChartPlugin extends Plugin {
     };
 
     registerFor('chart', this.postprocessor);
-    registerFor('advancedChart', renderAdvancedChart);
     registerFor('plot', renderJsChart);
     registerFor('abc', renderAbc);
     registerFor('map', renderMap);

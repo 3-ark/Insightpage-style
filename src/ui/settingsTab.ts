@@ -61,11 +61,6 @@ const CODE_BLOCK_LANGUAGE_FIELDS: readonly CodeBlockLanguageFieldConfig[] = [
     desc: `Languages for YAML chart blocks. The first entry is also used when inserting charts. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.chart)}.`,
   },
   {
-    key: 'advancedChart',
-    name: 'Advanced charts',
-    desc: `Languages for JSON/raw chart blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.advancedChart)}.`,
-  },
-  {
     key: 'plot',
     name: 'Observable Plot',
     desc: `Languages for JavaScript Observable Plot blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.plot)}.`,

@@ -24,7 +24,6 @@ div.chart-error pre > code {
 .block-language-plot figure,
 .block-language-observable figure,
 .block-language-js-chart figure,
-.block-language-advanced-chart figure,
 figure[class*="plot"] {
   margin: 0.5rem 0;
   padding: 0;
@@ -38,7 +37,6 @@ figure[class*="plot"] {
 .block-language-plot figure h2,
 .block-language-observable figure h2,
 .block-language-js-chart figure h2,
-.block-language-advanced-chart figure h2,
 figure[class*="plot"] h2 {
   font-size: 1rem;
   font-weight: 600;
@@ -54,7 +52,6 @@ figure[class*="plot"] h2 {
 .block-language-plot figure h3,
 .block-language-observable figure h3,
 .block-language-js-chart figure h3,
-.block-language-advanced-chart figure h3,
 figure[class*="plot"] h3 {
   font-size: 0.8125rem;
   font-weight: 400;
@@ -69,7 +66,6 @@ figure[class*="plot"] h3 {
 .block-language-plot figure figcaption,
 .block-language-observable figure figcaption,
 .block-language-js-chart figure figcaption,
-.block-language-advanced-chart figure figcaption,
 figure[class*="plot"] figcaption {
   font-size: 0.775rem;
   font-weight: 400;
@@ -83,7 +79,6 @@ figure[class*="plot"] figcaption {
 .block-language-plot svg,
 .block-language-observable svg,
 .block-language-js-chart svg,
-.block-language-advanced-chart svg,
 svg[class*="plot"] {
   --plot-background: var(--background-primary, #ffffff);
 }

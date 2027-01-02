@@ -1,6 +1,5 @@
 export type CodeBlockProcessorKey =
     | 'chart'
-    | 'advancedChart'
     | 'plot'
     | 'abc'
     | 'map'
@@ -8,7 +7,6 @@ export type CodeBlockProcessorKey =
 
 export const CODE_BLOCK_PROCESSOR_KEYS: readonly CodeBlockProcessorKey[] = [
     'chart',
-    'advancedChart',
     'plot',
     'abc',
     'map',
@@ -19,7 +17,6 @@ export type CodeBlockLanguagesSettings = Record<CodeBlockProcessorKey, string[]>
 
 export const DEFAULT_CODE_BLOCK_LANGUAGES: CodeBlockLanguagesSettings = {
     chart: ['chart', 'scatter', 'scatterplot'],
-    advancedChart: ['advanced-chart'],
     plot: ['plot', 'observable', 'observableplot'],
     abc: ['abc', 'abcjs'],
     map: ['map', 'leaflet'],
@@ -36,7 +33,6 @@ export interface ChartPluginSettings {
 export function cloneDefaultCodeBlockLanguages(): CodeBlockLanguagesSettings {
     return {
         chart: [...DEFAULT_CODE_BLOCK_LANGUAGES.chart],
-        advancedChart: [...DEFAULT_CODE_BLOCK_LANGUAGES.advancedChart],
         plot: [...DEFAULT_CODE_BLOCK_LANGUAGES.plot],
         abc: [...DEFAULT_CODE_BLOCK_LANGUAGES.abc],
         map: [...DEFAULT_CODE_BLOCK_LANGUAGES.map],
