@@ -73,10 +73,8 @@ Module.prototype.require = function (id: string) {
           if (!trimmed || trimmed.startsWith('#')) continue;
           if (trimmed.startsWith('type:')) {
             result.type = trimmed.replace('type:', '').trim();
-          } else if (trimmed.startsWith('bestFit:')) {
-            result.bestFit = trimmed.replace('bestFit:', '').trim() === 'true';
-          } else if (trimmed.startsWith('bestFitTitle:')) {
-            result.bestFitTitle = trimmed.replace('bestFitTitle:', '').trim();
+          } else if (trimmed.startsWith('trendline:')) {
+            result.trendline = trimmed.replace('trendline:', '').trim() === 'true';
           } else if (trimmed.startsWith('labels:')) {
             const raw = trimmed.replace('labels:', '').trim();
             result.labels = JSON.parse(raw);
@@ -262,39 +260,52 @@ void test('pie/donut, radar, and sankey paths create and display Plot-style tool
   assert.ok(sankeyTooltip.textContent?.includes('Flow: 100'));
 });
 
-void test('line chart best fit handles string labels without NaN values', async () => {
-  const PluginModule = await import('../src/main');
-  const ChartPlugin = PluginModule.default;
+void test('line chart trendline handles categorical string labels and numeric labels without NaN', async () => {
+  const { prepareChartDataset } = await import('../src/charts/barLineRenderer');
+  const RendererModule = await import('../src/chartRenderer');
+  const Renderer = RendererModule.default;
 
-  const plugin = new ChartPlugin(mockApp as any, {} as any);
-  let processedData: any = null;
-  plugin.renderer = {
-    renderFromYaml: async (data: any) => {
-      processedData = data;
+  const renderer = new Renderer({
+    settings: { themeable: false, colors: ['#3b82f6'] },
+  } as any);
+
+  // Categorical string labels
+  const catContainer = document.createElement('div');
+  const catPrepared = await prepareChartDataset(
+    {
+      type: 'line',
+      trendline: true,
+      labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+      series: [{ title: 'Revenue', data: [100, 200, 300, 400] }],
     },
-  } as any;
+    catContainer,
+    { themeable: false, colors: ['#3b82f6'] }
+  );
+  assert.ok(catPrepared.plotOptions, 'Should return plotOptions for categorical line trendline');
+  assert.ok(Array.isArray(catPrepared.plotOptions.marks), 'Should include marks array');
+  // area(optional) + line + dot + trendline = 3 marks
+  assert.equal(catPrepared.plotOptions.marks.length, 3, 'Should add a trendline mark for categorical line chart');
+  const catRendered = await renderer.renderRaw(catPrepared, catContainer);
+  assert.ok(catRendered, 'Categorical line trendline should render');
+  assert.ok(!catRendered.outerHTML.includes('NaN'), 'Rendered SVG should not contain NaN');
 
-  const container = document.createElement('div');
-  const yamlString = `
-type: line
-bestFit: true
-bestFitTitle: Best Fit
-labels: ["Jan", "Feb", "Mar", "Apr"]
-series:
-  - title: Revenue
-    data: [100, 200, 300, 400]
-`;
-
-  await plugin.postprocessor(yamlString, container, {} as any);
-
-  assert.notEqual(processedData, null);
-  assert.equal(processedData.series.length, 2, 'Should add best fit series');
-
-  const bestFitSeries = processedData.series[1];
-  assert.equal(bestFitSeries.title, 'Best Fit');
-  assert.equal(bestFitSeries.data.length, 4);
-  assert.ok(!bestFitSeries.data.some((v: any) => Number.isNaN(v)), 'Best fit data should not contain NaN');
-  assert.deepEqual(bestFitSeries.data, [100, 200, 300, 400]);
+  // Numeric labels (uses Plot.linearRegressionY)
+  const numContainer = document.createElement('div');
+  const numPrepared = await prepareChartDataset(
+    {
+      type: 'line',
+      trendline: { stroke: '#ef4444', strokeWidth: 2 },
+      labels: [1, 2, 3, 4],
+      series: [{ title: 'Growth', data: [10, 25, 30, 50] }],
+    },
+    numContainer,
+    { themeable: false, colors: ['#3b82f6'] }
+  );
+  assert.ok(numPrepared.plotOptions?.marks, 'Should include marks array for numeric line trendline');
+  assert.equal(numPrepared.plotOptions.marks.length, 3, 'Should add a linearRegressionY trendline mark');
+  const numRendered = await renderer.renderRaw(numPrepared, numContainer);
+  assert.ok(numRendered, 'Numeric line trendline should render');
+  assert.ok(!numRendered.outerHTML.includes('NaN'), 'Rendered numeric trendline SVG should not contain NaN');
 });
 
 void test('generateTableData correctly parses markdown tables with block IDs (^table)', async () => {

@@ -451,8 +451,6 @@ export function buildScatterPlotOptions(
       ? config.trending as boolean | TrendlineConfig
       : typeof config.trend === 'boolean' || typeof config.trend === 'object'
       ? config.trend as boolean | TrendlineConfig
-      : typeof config.bestFit === 'boolean' || typeof config.bestFit === 'object'
-      ? config.bestFit as boolean | TrendlineConfig
       : typeof optionsConfig.trendline === 'boolean' || typeof optionsConfig.trendline === 'object'
       ? optionsConfig.trendline as boolean | TrendlineConfig
       : undefined);

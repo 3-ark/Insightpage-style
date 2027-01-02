@@ -433,7 +433,6 @@ export function parseCommonChartConfig(yaml: unknown): CommonChartConfig {
     config.trendline ??
     config.trending ??
     config.trend ??
-    config.bestFit ??
     options?.trendline;
   const trendlineConfig =
     typeof trendline === 'boolean' || (trendline && typeof trendline === 'object')

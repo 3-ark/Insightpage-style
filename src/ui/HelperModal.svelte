@@ -1,7 +1,6 @@
 <script lang="ts">
   import { debounce, Editor, parseYaml } from "obsidian";
   import type Renderer from "../chartRenderer";
-  import CollapsibleSection from './CollapsibleSection.svelte';
   import { renderError } from "src/util";
   import type { DataField } from "src/constants/settingsConstants";
 
@@ -18,13 +17,11 @@
   } = $props();
 
   let chartType: string = $state("bar");
-  let tension: number = $state(20);
+  let smooth: boolean = $state(false);
   let width: number = $state(80);
   let fill: boolean = $state(false);
   let startAtZero: boolean = $state(false);
-  let bestFit: boolean = $state(false);
-  let bestFitTitle: string = $state("");
-  let bestFitNumber: string = $state("0");
+  let trendline: boolean = $state(false);
   let labels: string = $state("");
   let data: DataField[] = $state([{ dataTitle: "", data: "" }]);
   let previewElement: HTMLDivElement | null = $state(null);
@@ -49,14 +46,10 @@ series:
 ${data
   .map((data) => `  - title: ${data.dataTitle}\n    data: [${data.data}]`)
   .join("\n")}
-tension: ${tension / 100}
+tension: ${smooth}
 width: ${width}%
 fill: ${fill}
-beginAtZero: ${startAtZero}${
-  bestFit
-    ? `\nbestFit: true${bestFitTitle.trim() ? `\nbestFitTitle: ${bestFitTitle.trim()}` : ""}\nbestFitNumber: ${bestFitNumber}`
-    : ""
-}`);
+beginAtZero: ${startAtZero}${trendline ? "\ntrendline: true" : ""}`);
 
   $effect(() => {
     if (previewElement) {
@@ -104,15 +97,14 @@ beginAtZero: ${startAtZero}${
           </tr>
           <tr>
             <td class="desc"
-              ><p class="mainDesc">Smoothness</p>
-              <p class="subDesc">Changes the smoothness of the Chart</p></td
+              ><p class="mainDesc">Smooth</p>
+              <p class="subDesc">Use a curved line (catmull-rom)</p></td
             ><td class="controlElement"
               ><input
-                type="range"
-                min="0"
-                max="100"
-                class="slider"
-                bind:value={tension}
+                type="checkbox"
+                class="task-list-item-checkbox"
+                style="width: 16px; height: 16px"
+                bind:checked={smooth}
               /></td
             >
           </tr>
@@ -140,6 +132,19 @@ beginAtZero: ${startAtZero}${
                 class="task-list-item-checkbox"
                 style="width: 16px; height: 16px"
                 bind:checked={fill}
+              /></td
+            >
+          </tr>
+          <tr>
+            <td class="desc"
+              ><p class="mainDesc">Trendline</p>
+              <p class="subDesc">Add a linear regression trendline (Line &amp; Scatter)</p></td
+            ><td class="controlElement"
+              ><input
+                type="checkbox"
+                class="task-list-item-checkbox"
+                style="width: 16px; height: 16px"
+                bind:checked={trendline}
               /></td
             >
           </tr>
@@ -205,50 +210,6 @@ beginAtZero: ${startAtZero}${
           >Add more</button
         >
       </div>
-      <hr />
-      <CollapsibleSection headerText={'Line of Best Fit (Line chart only)'} >
-        <hr>
-      <table style="width:100%">
-        <tbody>
-          <tr>
-            <td class="desc"
-            ><p class="mainDesc">Line of Best Fit</p>
-              <p class="subDesc">Create a line of best fit</p></td
-            ><td class="controlElement"
-          ><input
-                  type="checkbox"
-                  class="task-list-item-checkbox"
-                  style="width: 16px; height: 16px"
-                  bind:checked={bestFit}
-          /></td>
-          </tr>
-          <tr>
-            <td class="desc"
-            ><p class="mainDesc">Best Fit Line ID</p>
-              <p class="subDesc">The line ID used to create the line of best fit</p></td
-            ><td class="controlElement"
-          ><input
-                  type="text"
-                  placeholder="0"
-                  style="width: 26px; height: 32px"
-                  bind:value={bestFitNumber}
-          /><br /></td>
-          </tr>
-          <tr>
-            <td class="desc"
-            ><p class="mainDesc">Line of Best Fit Title</p>
-              <p class="subDesc">The title for the line of best fit</p></td
-            ><td class="controlElement">
-            <input
-                    type="text"
-                    placeholder="Line of Best Fit"
-                    style="width: 96px; height: 32px"
-                    bind:value={bestFitTitle}
-            /><br /></td>
-          </tr>
-        </tbody>
-      </table>
-        </CollapsibleSection>
     </div>
     <div class="chartPreview">
       <div id="preview" bind:this={previewElement}></div>
