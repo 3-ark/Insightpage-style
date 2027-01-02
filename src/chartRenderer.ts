@@ -1,6 +1,6 @@
 import type { MarkdownPostProcessorContext } from 'obsidian';
 import { renderError } from 'src/util';
-import { clearElement } from 'src/lib/domUtils';
+import { clearElement, replaceChildrenFromBuffer } from 'src/lib/domUtils';
 import type ChartPlugin from 'src/main';
 import { createCustomFetch, toTFile } from './charts/customFetch';
 import {
@@ -29,17 +29,6 @@ function replaceWithNode(el: HTMLElement, node: HTMLElement | SVGElement): void 
   } else {
     clearElement(el);
     el.appendChild(node);
-  }
-}
-
-function replaceWithBuffer(el: HTMLElement, buffer: HTMLElement): void {
-  if (typeof el.replaceChildren === 'function') {
-    el.replaceChildren(...Array.from(buffer.childNodes));
-  } else {
-    clearElement(el);
-    while (buffer.firstChild) {
-      el.appendChild(buffer.firstChild);
-    }
   }
 }
 
@@ -131,7 +120,7 @@ export default class Renderer {
             onFileReferenced
           );
           if (buffer.childNodes.length > 0) {
-            replaceWithBuffer(el, buffer);
+            replaceChildrenFromBuffer(el, buffer);
           } else {
             clearElement(el);
           }

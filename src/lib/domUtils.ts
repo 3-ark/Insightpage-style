@@ -14,3 +14,14 @@ export function clearElement(el: HTMLElement): void {
     el.textContent = '';
   }
 }
+
+export function replaceChildrenFromBuffer(target: HTMLElement, buffer: HTMLElement): void {
+  if (typeof target.replaceChildren === 'function') {
+    target.replaceChildren(...Array.from(buffer.childNodes));
+  } else {
+    clearElement(target);
+    while (buffer.firstChild) {
+      target.appendChild(buffer.firstChild);
+    }
+  }
+}

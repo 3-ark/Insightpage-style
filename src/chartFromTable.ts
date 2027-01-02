@@ -253,6 +253,27 @@ function parseHtmlTable(tableEl: HTMLTableElement): Record<string, string>[] {
     return results;
 }
 
+function normalizeTableId(id: string | null): string | null {
+    return id ? id.replace(/^[\^#]+/, '').trim() : null;
+}
+
+function registerTableIdAliases(
+    cleanId: string,
+    rows: Record<string, unknown>[],
+    tablesMap: Map<string, Record<string, unknown>[]>
+): void {
+    tablesMap.set(cleanId, rows);
+    tablesMap.set('^' + cleanId, rows);
+    tablesMap.set('#' + cleanId, rows);
+    tablesMap.set(cleanId.toLowerCase(), rows);
+    const camel = cleanId.replace(/[-_]+([a-z0-9])/gi, (_, c: string) => c.toUpperCase());
+    if (camel) tablesMap.set(camel, rows);
+    const under = cleanId.replace(/[-]/g, '_');
+    if (under) tablesMap.set(under, rows);
+    const stripped = cleanId.replace(/[-_]+/g, '');
+    if (stripped) tablesMap.set(stripped, rows);
+}
+
 export function extractTablesFromMarkdown(
     fullText: string,
     fileCache: CachedMetadata | null | undefined,
@@ -270,19 +291,10 @@ export function extractTablesFromMarkdown(
         if (!rows || rows.length === 0) return;
         allTables.push({ id, rows });
         if (id) {
-            const clean = id.replace(/^[\^#]+/, '').trim();
+            const clean = normalizeTableId(id);
             if (!clean) return;
             registeredIds.add(clean.toLowerCase());
-            tablesMap.set(clean, rows);
-            tablesMap.set('^' + clean, rows);
-            tablesMap.set('#' + clean, rows);
-            tablesMap.set(clean.toLowerCase(), rows);
-            const camel = clean.replace(/[-_]+([a-z0-9])/gi, (_, c: string) => c.toUpperCase());
-            if (camel) tablesMap.set(camel, rows);
-            const under = clean.replace(/[-]/g, '_');
-            if (under) tablesMap.set(under, rows);
-            const stripped = clean.replace(/[-_]+/g, '');
-            if (stripped) tablesMap.set(stripped, rows);
+            registerTableIdAliases(clean, rows, tablesMap);
         }
     };
 
@@ -365,7 +377,7 @@ export function extractTablesFromDom(
             const m = text.match(/^\^([a-zA-Z0-9_-]+)/);
             if (m) id = m[1];
         }
-        const cleanId = id ? id.replace(/^[\^#]+/, '').trim() : null;
+        const cleanId = normalizeTableId(id);
         if (cleanId && tablesMap.has(cleanId)) continue;
 
         const rows = parseHtmlTable(tbl);
@@ -373,16 +385,7 @@ export function extractTablesFromDom(
             const coerced = rows.map(coerceTableRow);
             allTables.push({ id: cleanId, rows: coerced });
             if (cleanId) {
-                tablesMap.set(cleanId, coerced);
-                tablesMap.set('^' + cleanId, coerced);
-                tablesMap.set('#' + cleanId, coerced);
-                tablesMap.set(cleanId.toLowerCase(), coerced);
-                const camel = cleanId.replace(/[-_]+([a-z0-9])/gi, (_, c: string) => c.toUpperCase());
-                if (camel) tablesMap.set(camel, coerced);
-                const under = cleanId.replace(/[-]/g, '_');
-                if (under) tablesMap.set(under, coerced);
-                const stripped = cleanId.replace(/[-_]+/g, '');
-                if (stripped) tablesMap.set(stripped, coerced);
+                registerTableIdAliases(cleanId, coerced, tablesMap);
             }
         }
     }

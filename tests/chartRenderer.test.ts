@@ -340,6 +340,75 @@ void test('generateTableData correctly parses markdown tables with block IDs (^t
   assert.deepEqual(kebabData.dataFields[0].data, ['19428']);
 });
 
+void test('markdown and DOM tables register the same table ID aliases', async () => {
+  const { extractTablesFromMarkdown, extractTablesFromDom } = await import('../src/chartFromTable');
+  const aliases = [
+    'Alpha-beta_Table',
+    '^Alpha-beta_Table',
+    '#Alpha-beta_Table',
+    'alpha-beta_table',
+    'AlphaBetaTable',
+    'Alpha_beta_Table',
+    'AlphabetaTable',
+  ];
+
+  const markdownTables = new Map<string, Record<string, unknown>[]>();
+  const markdownAllTables: Array<{ id: string | null; rows: Record<string, unknown>[] }> = [];
+  extractTablesFromMarkdown(
+    '| Name | Count |\n| --- | --- |\n| Item | 1 |\n^Alpha-beta_Table',
+    null,
+    markdownTables,
+    markdownAllTables
+  );
+  const markdownRows = markdownAllTables[0].rows;
+  for (const alias of aliases) {
+    assert.equal(markdownTables.get(alias), markdownRows, `Markdown table should register ${alias}`);
+  }
+
+  const tableDom = new JSDOM(`
+    <!doctype html>
+    <table id="Alpha-beta_Table">
+      <thead><tr><th>Name</th><th>Count</th></tr></thead>
+      <tbody><tr><td>Item</td><td>1</td></tr></tbody>
+    </table>
+  `);
+  const tableDocument = tableDom.window.document;
+  const domTables = new Map<string, Record<string, unknown>[]>();
+  const domAllTables: Array<{ id: string | null; rows: Record<string, unknown>[] }> = [];
+  extractTablesFromDom(tableDocument, domTables, domAllTables);
+  const domRows = domAllTables[0].rows;
+  for (const alias of aliases) {
+    assert.equal(domTables.get(alias), domRows, `DOM table should register ${alias}`);
+  }
+  tableDom.window.close();
+});
+
+void test('replaceChildrenFromBuffer supports native replacement and fallback DOMs', async () => {
+  const { replaceChildrenFromBuffer } = await import('../src/lib/domUtils');
+
+  for (const useFallback of [false, true]) {
+    const target = document.createElement('div');
+    const oldChild = document.createElement('span');
+    oldChild.textContent = 'old';
+    target.appendChild(oldChild);
+    const buffer = document.createElement('div');
+    const first = document.createElement('span');
+    const second = document.createElement('span');
+    first.textContent = 'first';
+    second.textContent = 'second';
+    buffer.append(first, second);
+
+    if (useFallback) {
+      Object.defineProperty(target, 'replaceChildren', { configurable: true, value: undefined });
+    }
+
+    replaceChildrenFromBuffer(target, buffer);
+
+    assert.deepEqual(Array.from(target.children, (child) => child.textContent), ['first', 'second']);
+    assert.equal(buffer.childNodes.length, 0);
+  }
+});
+
 void test('ChartRenderChild resolves table from block ID (^table) in fileCache.blocks', async () => {
   const RendererModule = await import('../src/chartRenderer');
   const Renderer = RendererModule.default;

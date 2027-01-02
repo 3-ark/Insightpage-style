@@ -4,7 +4,7 @@ const BLOCK_REF_SUFFIX_REGEX = /\s*\^[a-zA-Z0-9_-]+\s*$/;
 // Performance optimization: Fast-path native string split for plain markdown table rows.
 // Plain table lines without wikilinks ('[['), inline code ('`'), or escapes ('\\') skip
 // the character-by-character state machine and string concatenation overhead (~15x faster).
-export function splitMarkdownTableRow(line: string): string[] {
+function splitMarkdownTableRow(line: string): string[] {
   if (!line.includes('[[') && !line.includes('`') && !line.includes('\\')) {
     return line.split('|');
   }

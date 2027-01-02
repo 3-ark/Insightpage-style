@@ -7,7 +7,7 @@ import {
   coerceTableRow,
 } from 'src/chartFromTable';
 import { isRecord } from 'src/lib/typeGuards';
-import { clearElement } from 'src/lib/domUtils';
+import { clearElement, replaceChildrenFromBuffer } from 'src/lib/domUtils';
 import { parseMarkdownTableRows } from 'src/lib/tableParser';
 import { parseCsvOrTsv } from './tabularDataParser';
 import { toTFile, createCustomFetch } from './customFetch';
@@ -29,17 +29,6 @@ interface TablePosition {
 }
 
 const RELOAD_DEBOUNCE_MS = 60;
-
-function swapFromBuffer(target: HTMLElement, buffer: HTMLElement): void {
-  if (typeof target.replaceChildren === 'function') {
-    target.replaceChildren(...Array.from(buffer.childNodes));
-  } else {
-    clearElement(target);
-    while (buffer.firstChild) {
-      target.appendChild(buffer.firstChild);
-    }
-  }
-}
 
 function createBuffer(el: HTMLElement): HTMLElement {
   return typeof createDiv === 'function' ? createDiv() : el;
@@ -111,7 +100,7 @@ export class PlotJsRenderChild extends MarkdownRenderChild {
       );
       if (this.isUnloaded || token !== this.reloadToken) return;
       if (isDetachedBuffer) {
-        swapFromBuffer(this.containerEl, buffer);
+        replaceChildrenFromBuffer(this.containerEl, buffer);
       }
       this.chartEl = nextChartEl;
     } catch (error) {
@@ -247,7 +236,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
         if (this.isUnloaded || token !== this.reloadToken) return;
         if (isDetachedBuffer) {
-          swapFromBuffer(this.containerEl, buffer);
+          replaceChildrenFromBuffer(this.containerEl, buffer);
         }
         this.prep = updatedPrep;
         this.chartEl = nextChartEl;
@@ -316,7 +305,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
         if (this.isUnloaded || token !== this.reloadToken) return;
         if (isDetachedBuffer) {
-          swapFromBuffer(this.containerEl, buffer);
+          replaceChildrenFromBuffer(this.containerEl, buffer);
         }
         this.prep = updatedPrep;
         this.chartEl = nextChartEl;
@@ -474,7 +463,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         const nextChartEl = await this.renderer.renderRaw(updatedPrep, buffer, this.ownPath);
         if (this.isUnloaded || token !== this.reloadToken) return;
         if (isDetachedBuffer) {
-          swapFromBuffer(this.containerEl, buffer);
+          replaceChildrenFromBuffer(this.containerEl, buffer);
         }
         this.prep = updatedPrep;
         this.chartEl = nextChartEl;
@@ -485,7 +474,7 @@ export class ChartRenderChild extends MarkdownRenderChild {
         const nextChartEl = await this.renderer.renderRaw(preparedData, buffer, this.ownPath);
         if (this.isUnloaded || token !== this.reloadToken) return;
         if (isDetachedBuffer) {
-          swapFromBuffer(this.containerEl, buffer);
+          replaceChildrenFromBuffer(this.containerEl, buffer);
         }
         this.prep = preparedData;
         this.chartEl = nextChartEl;
