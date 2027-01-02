@@ -27,6 +27,7 @@ Try the [example notes](https://github.com/3-ark/Insightpage-style/tree/main/exa
 | Switchable note sections* | `tabs` |
 
 Most features use a fenced code block with the feature name. Put the configuration or data inside the block, as shown in the examples below.
+The default code block names are `abc`, `chart`, `plot`, `timeline`, and `map`. You can customize or add names in the plugin's **Code block languages** settings.
 
 \*Tabs require a compatible tab-panels plugin.
 
@@ -185,10 +186,10 @@ series:
 ```
 ````
 
-##### Scatter Chart DSL (`scatter`, `scatterplot`, or `chart` with `type: scatter`)
+##### Scatter Chart DSL (`chart` with `type: scatter`)
 
 ````markdown
-```scatter
+```chart
 type: scatter
 xTitle: "Height (cm)"
 yTitle: "Weight (kg)"

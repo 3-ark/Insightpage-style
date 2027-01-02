@@ -27,7 +27,7 @@ Module.prototype.require = function (id: string) {
 };
 
 void test('parseEventDate correctly normalizes dates, timestamps, strings and fallbacks', async () => {
-  const { parseEventDate } = await import('../src/timelineRenderer');
+  const { parseEventDate } = await import('../src/charts/timelineParser');
   const fallback = new Date('2020-01-01');
 
   const d1 = parseEventDate('2018-05-15', fallback);
@@ -188,7 +188,7 @@ void test('formatDisplayDate formats BC dates and years under 1000 with month an
 });
 
 void test('mapRawRowsToTimelineData supports case-insensitive schema mapping field matching', async () => {
-  const { mapRawRowsToTimelineData } = await import('../src/timelineRenderer');
+  const { mapRawRowsToTimelineData } = await import('../src/charts/timelineParser');
   const rawRows = [
     {
       civilizationname: 'Roman Republic',
@@ -275,7 +275,7 @@ schemas = [
 });
 
 void test('parseTimelineCode correctly parses array of events and auto-discovers categories', async () => {
-  const { parseTimelineCode } = await import('../src/timelineRenderer');
+  const { parseTimelineCode } = await import('../src/charts/timelineParser');
   const code = JSON.stringify([
     {
       start: '2016-01-31',
@@ -308,7 +308,7 @@ void test('parseTimelineCode correctly parses array of events and auto-discovers
 });
 
 void test('parseTimelineConfig parses external CSV dataset config with loose schema mapping syntax', async () => {
-  const { parseTimelineConfig } = await import('../src/timelineRenderer');
+  const { parseTimelineConfig } = await import('../src/charts/timelineParser');
   const configCode = `data = [5-Data/datasets/civilization_timelines.csv]
 schemas = [
   title = "civilization",
@@ -329,7 +329,7 @@ schemas = [
 });
 
 void test('parseTimelineConfig parses YAML configuration syntax for external datasets', async () => {
-  const { parseTimelineConfig } = await import('../src/timelineRenderer');
+  const { parseTimelineConfig } = await import('../src/charts/timelineParser');
   const yamlConfig = `data: 5-Data/datasets/civilization_timelines.csv
 schemas:
   title: civilization
@@ -351,7 +351,7 @@ schemas:
 });
 
 void test('parseTimelineConfig parses block ID table reference syntax', async () => {
-  const { parseTimelineConfig } = await import('../src/timelineRenderer');
+  const { parseTimelineConfig } = await import('../src/charts/timelineParser');
   const tableConfig = `id: table
 schemas = [
   title = "civilization",
@@ -368,7 +368,8 @@ schemas = [
 });
 
 void test('parseCsvOrTsv and mapRawRowsToTimelineData correctly parse CSV rows and map schema fields', async () => {
-  const { parseCsvOrTsv, mapRawRowsToTimelineData } = await import('../src/timelineRenderer');
+  const { parseCsvOrTsv } = await import('../src/charts/tabularDataParser');
+  const { mapRawRowsToTimelineData } = await import('../src/charts/timelineParser');
   const csvContent = `civilization,start,end,startLabel,endLabel,region,timeline
 Aegean civilization,-2000,-1200,,,Europe (and colonial offshoots),ANCIENT WORLD
 British India,1800,1945,,WWII,South Asia,MODERN WORLD`;
@@ -394,7 +395,7 @@ British India,1800,1945,,WWII,South Asia,MODERN WORLD`;
 });
 
 void test('parseMarkdownTableRows extracts table rows accurately', async () => {
-  const { parseMarkdownTableRows } = await import('../src/timelineRenderer');
+  const { parseMarkdownTableRows } = await import('../src/lib/tableParser');
   const tableContent = `| civilization | start | end | startLabel | endLabel | region | timeline |
 | --- | --- | --- | --- | --- | --- | --- |
 | Aegean civilization | -2000 | -1200 | | | Europe | ANCIENT WORLD |
@@ -408,7 +409,7 @@ void test('parseMarkdownTableRows extracts table rows accurately', async () => {
 });
 
 void test('parseMarkdownTableRows correctly parses cells containing wikilinks with pipes without splitting event blocks', async () => {
-  const { parseMarkdownTableRows } = await import('../src/timelineRenderer');
+  const { parseMarkdownTableRows } = await import('../src/lib/tableParser');
   const tableContent = `| civilization | start | end | startLabel | endLabel | region | timeline |
 | --- | --- | --- | --- | --- | --- | --- |
 | [[Aegean civilization|Aegean]] | -2000 | -1200 | | | Europe | ANCIENT WORLD |
@@ -592,7 +593,7 @@ void test('renderTimelineBlock handles multiple categories with radio buttons an
 });
 
 void test('parseTimelineCode correctly parses JS object literal syntax with Date.now() and double braces', async () => {
-  const { parseTimelineCode } = await import('../src/timelineRenderer');
+  const { parseTimelineCode } = await import('../src/charts/timelineParser');
   const jsInput = ` {{start: "2022-03-01", end: Date.now(), test:a, institution: "Aarhus University", title: "Postdoctoral Researcher", type: "academia", collection: ["mapblender"]},
   {start: "2019-03-01", end: "2022-02-26", test:a, institution: "Aarhus University", title: "Ph.D. Student", type: "academia", collection: ["ProSample", "ProSteer", "ReVize", "ReVis", "ReData", "ColorBrewer-lite", "VisFlow-lite"]},
   {start: "2016-10-01", end: "2019-01-31", test:b, institution: "Technical University Dresden", title: "MSc. Student in Computer Science", type: "education", collection: ["Glyphboard", "Conversation Trainer", "VisBlocks"]},
@@ -609,7 +610,7 @@ void test('parseTimelineCode correctly parses JS object literal syntax with Date
 });
 
 void test('parseTimelineCode handles variable key-value spacing (with or without spaces after :)', async () => {
-  const { parseTimelineCode } = await import('../src/timelineRenderer');
+  const { parseTimelineCode } = await import('../src/charts/timelineParser');
   const noSpaces = `{start:"2020-01-01",end:"2021-01-01",title:Project A,type:work,category:engineering}`;
   const parsed1 = parseTimelineCode(noSpaces);
   assert.equal(parsed1.events.length, 1);
@@ -642,7 +643,7 @@ void test('renderTimelineBlock displays "Today" indicator line for dynamic Date.
 });
 
 void test('parseTimelineCode parses simple YAML input syntax', async () => {
-  const { parseTimelineCode } = await import('../src/timelineRenderer');
+  const { parseTimelineCode } = await import('../src/charts/timelineParser');
   const yamlInput = `- start: 2020-01-01
   end: 2021-01-01
   title: YAML Project
@@ -672,7 +673,7 @@ void test('renderTimelineBlock displays error block on invalid data', async () =
 });
 
 void test('stripWikilinks removes wikilink syntax while preserving display text', async () => {
-  const { stripWikilinks } = await import('../src/timelineRenderer');
+  const { stripWikilinks } = await import('../src/charts/timelineWikilinks');
 
   assert.equal(stripWikilinks('[[Note Title]]'), 'Note Title');
   assert.equal(stripWikilinks('[[Note Target|Alias Display]]'), 'Alias Display');

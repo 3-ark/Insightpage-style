@@ -31,6 +31,22 @@ export function formatEraYear(year: number): string {
   return String(year);
 }
 
+function formatMonthDay(date: Date): string {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}`;
+}
+
+function formatClockTime(date: Date, includeSeconds: boolean): string {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const time = `${hours}:${minutes}`;
+  return includeSeconds ? `${time}:${String(date.getSeconds()).padStart(2, '0')}` : time;
+}
+
+export function formatDisplayDate(date: Date): string {
+  if (!date || isNaN(date.getTime())) return '';
+  return `${MONTH_NAMES[date.getMonth()]} ${formatEraYear(date.getFullYear())}`;
+}
+
 export type TimeFormatFactory = (specifier: string) => (date: Date) => string;
 
 /**
@@ -56,29 +72,17 @@ export function createAdaptiveTickFormatter(
 
     switch (granularity) {
       case 'second': {
-        const monthStr = MONTH_NAMES[dateVal.getMonth()];
-        const day = dateVal.getDate();
-        const h = String(dateVal.getHours()).padStart(2, '0');
-        const m = String(dateVal.getMinutes()).padStart(2, '0');
-        const s = String(dateVal.getSeconds()).padStart(2, '0');
-        return `${monthStr} ${day}, ${h}:${m}:${s}`;
+        return `${formatMonthDay(dateVal)}, ${formatClockTime(dateVal, true)}`;
       }
       case 'minute':
       case 'hour': {
-        const monthStr = MONTH_NAMES[dateVal.getMonth()];
-        const day = dateVal.getDate();
-        const h = String(dateVal.getHours()).padStart(2, '0');
-        const m = String(dateVal.getMinutes()).padStart(2, '0');
-        return `${monthStr} ${day}, ${h}:${m}`;
+        return `${formatMonthDay(dateVal)}, ${formatClockTime(dateVal, false)}`;
       }
       case 'day': {
-        const monthStr = MONTH_NAMES[dateVal.getMonth()];
-        const day = dateVal.getDate();
-        return `${monthStr} ${day}, ${eraYear}`;
+        return `${formatMonthDay(dateVal)}, ${eraYear}`;
       }
       case 'month': {
-        const monthStr = MONTH_NAMES[dateVal.getMonth()];
-        return `${monthStr} ${eraYear}`;
+        return `${MONTH_NAMES[dateVal.getMonth()]} ${eraYear}`;
       }
       case 'year':
       default: {
@@ -98,28 +102,17 @@ export function formatCursorDate(date: Date, durationMs: number): string {
 
   switch (granularity) {
     case 'second': {
-      const monthStr = MONTH_NAMES[date.getMonth()];
-      const day = date.getDate();
-      const h = String(date.getHours()).padStart(2, '0');
-      const m = String(date.getMinutes()).padStart(2, '0');
-      const s = String(date.getSeconds()).padStart(2, '0');
-      return `${monthStr} ${day}, ${eraYear} ${h}:${m}:${s}`;
+      return `${formatMonthDay(date)}, ${eraYear} ${formatClockTime(date, true)}`;
     }
     case 'minute':
     case 'hour': {
-      const monthStr = MONTH_NAMES[date.getMonth()];
-      const day = date.getDate();
-      const h = String(date.getHours()).padStart(2, '0');
-      const m = String(date.getMinutes()).padStart(2, '0');
-      return `${monthStr} ${day}, ${eraYear} ${h}:${m}`;
+      return `${formatMonthDay(date)}, ${eraYear} ${formatClockTime(date, false)}`;
     }
     case 'day':
     case 'month':
     case 'year':
     default: {
-      const monthStr = MONTH_NAMES[date.getMonth()];
-      const day = date.getDate();
-      return `${monthStr} ${day}, ${eraYear}`;
+      return `${formatMonthDay(date)}, ${eraYear}`;
     }
   }
 }

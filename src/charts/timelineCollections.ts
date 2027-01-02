@@ -1,5 +1,5 @@
 import type { TimelineEvent } from './timelineParser';
-import { formatDisplayDate } from './timelineFormatters';
+import { formatDisplayDate } from '../lib/timeline-utils';
 import type { TooltipDetails } from './timelineTooltip';
 
 export interface ProcessedEvent extends TimelineEvent {

@@ -227,17 +227,14 @@ void test('getLeaflet returns Leaflet instance', async () => {
   assert.strictEqual(typeof L.marker, 'function', 'L.marker should be a function');
 });
 
-void test('setLeaflet exposes the module on window without promise wrappers', async () => {
-  const { getLeaflet, setLeaflet } = await import('../src/mapRenderer');
+void test('getLeaflet does not expose global aliases', async () => {
+  const { getLeaflet } = await import('../src/mapRenderer');
   const dom = setupDom();
 
   const originalLeaflet = await getLeaflet();
-  setLeaflet(originalLeaflet);
-  assert.strictEqual((dom.window as any).L, originalLeaflet);
-  assert.strictEqual((dom.window as any).Leaflet, originalLeaflet);
-
-  // Restore leaflet
-  setLeaflet(originalLeaflet);
+  assert.ok(originalLeaflet);
+  assert.equal('L' in dom.window, false);
+  assert.equal('Leaflet' in dom.window, false);
 });
 
 void test('renderMapBlock attaches MarkdownRenderChild and handles reading view lifecycle & invalidateSize', async () => {

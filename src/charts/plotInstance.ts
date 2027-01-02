@@ -191,11 +191,6 @@ export function getLoadedPlot(): PlotModule | null {
   return loadedPlot;
 }
 
-export function setPlot(val: PlotModule): void {
-  loadedPlot = wrapPlotInstance(val);
-  plotPromise = Promise.resolve(loadedPlot);
-}
-
 export function getD3(): Promise<D3Module> {
   if (loadedD3) return Promise.resolve(loadedD3);
   if (!d3Promise) {
@@ -209,9 +204,4 @@ export function getD3(): Promise<D3Module> {
 
 export function getLoadedD3(): D3Module | null {
   return loadedD3;
-}
-
-export function setD3(val: D3Module): void {
-  loadedD3 = val;
-  d3Promise = Promise.resolve(loadedD3);
 }

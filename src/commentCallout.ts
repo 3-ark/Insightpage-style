@@ -322,41 +322,12 @@ const EXCLUDED_TAGS = new Set(['CODE', 'PRE', 'SCRIPT', 'STYLE', 'SVG', 'TEXTARE
 export function processCommentCallouts(container: HTMLElement): void {
   if (!container) return;
 
-  // Performance optimization: Avoid serializing container.innerHTML or running querySelectorAll
-  // subtree scans on early returns. Fast class checks short-circuit legacy callout scans.
   const textContent = container.textContent || '';
   const hasInlineCmt = textContent.includes('::cmt');
+  if (!hasInlineCmt) return;
 
-  const hasCalloutClass =
-    (container.classList && container.classList.contains('callout')) ||
-    container.getElementsByClassName('callout').length > 0;
-
-  const legacyCalloutList = hasCalloutClass
-    ? container.querySelectorAll<HTMLElement>('.callout[data-callout="comment"]')
-    : null;
-  const hasLegacyCallouts = !!(legacyCalloutList && legacyCalloutList.length > 0);
-
-  if (!hasInlineCmt && !hasLegacyCallouts) {
-    return;
-  }
-
-  // 1. Process legacy callout blocks if present
-  if (hasLegacyCallouts && legacyCalloutList) {
-    legacyCalloutList.forEach((calloutEl) => {
-      if (calloutEl.getAttribute('data-comment-processed') === 'true') {
-        return;
-      }
-      const titleEl = calloutEl.querySelector('.callout-title-inner') || calloutEl.querySelector('.callout-title');
-      const contentEl = calloutEl.querySelector('.callout-content');
-      const rawText = ((titleEl?.innerHTML || titleEl?.textContent || '') + ' ' + (contentEl?.innerHTML || contentEl?.textContent || '')).trim();
-
-      const newCommentEl = createCommentElement(rawText);
-      calloutEl.replaceWith(newCommentEl);
-    });
-  }
-
-  // 2. Process inline ::cmt[...] text and HTML structures
-  if (hasInlineCmt) {
+  // Process inline ::cmt[...] text and HTML structures.
+  {
     const isExcluded = (el: Element): boolean => {
       const tag = el.tagName.toUpperCase();
       if (EXCLUDED_TAGS.has(tag)) return true;

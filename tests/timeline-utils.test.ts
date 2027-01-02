@@ -7,6 +7,7 @@ import {
   getTimeGranularity,
   createAdaptiveTickFormatter,
   formatCursorDate,
+  formatDisplayDate,
   calculateOptimalTickCount,
   preventTickOverlap,
 } from '../src/lib/timeline-utils';
@@ -63,6 +64,13 @@ void test('formatCursorDate returns precise date badges based on duration granul
   assert.equal(formatCursorDate(d, 10 * 86400 * 1000), 'May 15, 2023');
   assert.equal(formatCursorDate(d, 100 * 86400 * 1000), 'May 15, 2023');
   assert.equal(formatCursorDate(d, 500 * 86400 * 1000), 'May 15, 2023');
+});
+
+void test('formatDisplayDate includes the month and era year', () => {
+  const bcDate = new Date(0);
+  bcDate.setFullYear(-200, 0, 1);
+  assert.equal(formatDisplayDate(bcDate), 'Jan 200 BC');
+  assert.equal(formatDisplayDate(new Date('invalid')), '');
 });
 
 void test('calculateOptimalTickCount calculates density based on width and granularity', () => {

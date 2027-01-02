@@ -23,11 +23,11 @@ Use different fence lengths for nested code fences.
 
 | Need | Syntax |
 |---|---|
-| Sheet music and playback | `abc` or `abcjs` |
+| Sheet music and playback | `abc` |
 | Common chart from inline, table, or file data | `chart` |
-| Custom JavaScript visualization | `plot` or `observableplot` |
+| Custom JavaScript visualization | `plot` |
 | Zoomable events over time | `timeline` |
-| Geographic data and overlays | `map` or `leaflet` |
+| Geographic data and overlays | `map` |
 | Inline comment or reminder | `::cmt[]` or `::cmt{}` |
 | Switchable sections | `tabs` |
 
@@ -35,7 +35,7 @@ Use the simplest matching feature. Prefer `chart` for standard chart types and `
 
 ## ABC Sheet Music
 
-Use `abc` or `abcjs` for ABC notation. Playback controls, tempo adjustment, transposition, MIDI download, and source copy are provided by the renderer.
+Use `abc` for ABC notation. Playback controls, tempo adjustment, transposition, MIDI download, and source copy are provided by the renderer.
 
 ````markdown
 ```abc
@@ -63,7 +63,7 @@ Specifications...
 
 ## Map
 
-InsightPage supports interactive maps rendered using **Leaflet.js** via ```map``` or ```leaflet``` code blocks.
+InsightPage supports interactive maps rendered using **Leaflet.js** via ```map``` code blocks.
 
 ### 1. Interactive Map Example
 
@@ -380,7 +380,7 @@ width: 500px
 
 ## Observable Plot
 
-Use `plot` or `observableplot` for rich data visualizations using Observable Plot. You can write JavaScript expressions or declarative configuration options. Markdown tables with IDs (e.g. `^table-countries`) are preprocessed into accessible JavaScript identifiers (`table_countries`):
+Use `plot` for rich data visualizations using Observable Plot. You can write JavaScript expressions or declarative configuration options. Markdown tables with IDs (e.g. `^table-countries`) are preprocessed into accessible JavaScript identifiers (`table_countries`):
 
 ````markdown
 ```plot

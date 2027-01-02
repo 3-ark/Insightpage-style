@@ -66,41 +66,6 @@ void test('processCommentCallouts transforms ::cmt[😂 comment] syntax and togg
   document.body.removeChild(container);
 });
 
-void test('processCommentCallouts transforms legacy block callouts inline as well', () => {
-  const container = document.createElement('div');
-  const callout = document.createElement('div');
-  callout.className = 'callout';
-  callout.dataset.callout = 'comment';
-  const title = document.createElement('div');
-  title.className = 'callout-title';
-  const titleInner = document.createElement('div');
-  titleInner.className = 'callout-title-inner';
-  titleInner.textContent = '💡 My Title';
-  title.append(titleInner);
-  const content = document.createElement('div');
-  content.className = 'callout-content';
-  const body = document.createElement('p');
-  body.textContent = 'Body text';
-  content.append(body);
-  callout.append(title, content);
-  container.append(callout);
-  document.body.appendChild(container);
-
-  processCommentCallouts(container);
-
-  const triggerBtn = container.querySelector('button.comment-callout-trigger');
-  assert.ok(triggerBtn);
-  assert.ok(triggerBtn.textContent?.includes('💡'));
-
-  triggerBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
-  const popover = document.body.querySelector('.comment-callout-popover');
-  assert.ok(popover);
-  assert.ok(popover.querySelector('.comment-callout-popover-body')?.textContent?.includes('Body text'));
-
-  triggerBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
-  document.body.removeChild(container);
-});
-
 void test('transformCommentHtml protects code blocks from comment transformation', () => {
   const html = '<p>Code sample: <code>::cmt[😂 comment]</code> and text ::cmt[😂 real comment]</p>';
   const transformed = transformCommentHtml(html);

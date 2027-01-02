@@ -6,31 +6,17 @@ import { renderError } from './util';
 let _leaflet: typeof import('leaflet') | null = null;
 let leafletPromise: Promise<typeof import('leaflet')> | null = null;
 
-function exposeLeaflet(module: typeof import('leaflet')): void {
-  if (typeof window !== 'undefined') {
-    window.L = module;
-    window.Leaflet = module;
-  }
-}
-
 export function getLeaflet(): Promise<typeof import('leaflet')> {
   if (!_leaflet) {
     if (!leafletPromise) {
       leafletPromise = import('leaflet').then((loaded) => {
         _leaflet = loaded.default ?? loaded;
-        exposeLeaflet(_leaflet);
         return _leaflet;
       });
     }
     return leafletPromise;
   }
   return Promise.resolve(_leaflet);
-}
-
-export function setLeaflet(val: typeof import('leaflet')): void {
-  _leaflet = val;
-  leafletPromise = Promise.resolve(val);
-  exposeLeaflet(val);
 }
 
 type MapConfig = Record<string, unknown>;

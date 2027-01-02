@@ -13,7 +13,6 @@ import {
 } from 'obsidian';
 
 import type Renderer from './chartRenderer';
-import { getPlot, getD3, setPlot, setD3 } from './charts/plotInstance';
 import type {
   ChartPluginSettings,
   CodeBlockProcessorKey,
@@ -30,16 +29,6 @@ import {
   processSubscriptSuperscript,
   subscriptSuperscriptEditorExtension,
 } from 'src/subscriptSuperscript';
-
-declare global {
-  interface Window {
-    Plot?: Promise<typeof import('@observablehq/plot')>;
-    d3?: Promise<typeof import('d3')>;
-    L?: typeof import('leaflet');
-    Leaflet?: typeof import('leaflet');
-    renderChart?: (data: unknown, el: HTMLElement) => Promise<HTMLElement | SVGElement | null>;
-  }
-}
 
 export default class ChartPlugin extends Plugin {
   settings!: ChartPluginSettings;
@@ -127,32 +116,6 @@ export default class ChartPlugin extends Plugin {
 
     setHtmlSanitizer(sanitizeHTMLToDom);
 
-    // Expose lazily loaded Plot and D3 modules as promises.
-    Object.defineProperty(window, 'Plot', {
-      configurable: true,
-      enumerable: false,
-      get: () => getPlot(),
-      set: (v: Promise<typeof import('@observablehq/plot')>) => {
-        void v.then(setPlot).catch((error: unknown) => {
-          console.error('Failed to set window.Plot', error);
-        });
-      },
-    });
-    Object.defineProperty(window, 'd3', {
-      configurable: true,
-      enumerable: false,
-      get: () => getD3(),
-      set: (v: Promise<typeof import('d3')>) => {
-        void v.then(setD3).catch((error: unknown) => {
-          console.error('Failed to set window.d3', error);
-        });
-      },
-    });
-    window.renderChart = async (data: unknown, el: HTMLElement) => {
-      const renderer = await this.getRenderer();
-      return await renderer.renderRaw(data, el);
-    };
-
     this.registerMarkdownPostProcessor((el: HTMLElement, _ctx: MarkdownPostProcessorContext) => {
       processSubscriptSuperscript(el);
       processCommentCallouts(el);
@@ -193,7 +156,10 @@ export default class ChartPlugin extends Plugin {
     };
 
     const renderTimeline = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      const { renderTimelineBlock, setTimelineYamlParser } = await import('./timelineRenderer');
+      const [{ renderTimelineBlock }, { setTimelineYamlParser }] = await Promise.all([
+        import('./timelineRenderer'),
+        import('./charts/timelineParser'),
+      ]);
       setTimelineYamlParser(parseYaml);
       return await renderTimelineBlock(source, el, ctx, this.app);
     };
@@ -338,15 +304,4 @@ export default class ChartPlugin extends Plugin {
     });
   }
 
-  onunload() {
-    try {
-      Reflect.deleteProperty(window, 'Plot');
-      Reflect.deleteProperty(window, 'd3');
-      Reflect.deleteProperty(window, 'L');
-      Reflect.deleteProperty(window, 'Leaflet');
-      Reflect.deleteProperty(window, 'renderChart');
-    } catch {
-      // ignore
-    }
-  }
 }

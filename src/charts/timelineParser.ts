@@ -1,7 +1,4 @@
 import { isRecord } from '../lib/typeGuards';
-import { splitMarkdownTableRow, parseMarkdownTableRows } from '../lib/tableParser';
-
-export { splitMarkdownTableRow, parseMarkdownTableRows };
 
 export interface TimelineEvent {
   start: string | number | Date;

@@ -7,8 +7,6 @@ import {
   getPlot,
   getD3,
   getLoadedPlot,
-  setPlot,
-  setD3,
   wrapPlotInstance,
 } from './charts/plotInstance';
 import { prepareChartDataset, tryParseDate, type PreparedChart } from './charts/barLineRenderer';
@@ -17,9 +15,7 @@ import { PlotJsRenderChild, ChartRenderChild } from './charts/chartRenderChild';
 
 export {
   getPlot,
-  setPlot,
   getD3,
-  setD3,
   createCustomFetch,
   toTFile,
   wrapPlotInstance,

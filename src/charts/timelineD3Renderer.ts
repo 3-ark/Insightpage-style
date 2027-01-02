@@ -7,9 +7,9 @@ import {
   formatCursorDate,
   calculateOptimalTickCount,
   preventTickOverlap,
+  formatDisplayDate,
 } from '../lib/timeline-utils';
 import { stripWikilinks } from './timelineWikilinks';
-import { formatDisplayDate } from './timelineFormatters';
 import { renderCollectionsNode, type ProcessedEvent } from './timelineCollections';
 import type { TimelineTooltipController } from './timelineTooltip';
 

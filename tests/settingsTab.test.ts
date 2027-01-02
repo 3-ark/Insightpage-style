@@ -254,6 +254,13 @@ void test('code block language helpers parse, normalize, format, and resolve def
     parseCodeBlockLanguageList(' Plot , observable, PLOT, , my-plot '),
     ['plot', 'observable', 'my-plot'],
   );
+  assert.deepEqual(DEFAULT_CODE_BLOCK_LANGUAGES, {
+    chart: ['chart'],
+    plot: ['plot'],
+    abc: ['abc'],
+    map: ['map'],
+    timeline: ['timeline'],
+  });
   assert.deepEqual(parseCodeBlockLanguageList('   ,  '), []);
   assert.equal(formatCodeBlockLanguageList(['map', 'leaflet']), 'map, leaflet');
 
@@ -336,7 +343,7 @@ void test('ChartSettingTab edits and resets code block languages with debounce, 
 
   const input = setting.controlEl.querySelector('input');
   assert.ok(input, 'Should render a text input');
-  assert.equal(input.value, 'plot, observable, observableplot');
+  assert.equal(input.value, 'plot');
 
   // Typing rapidly triggers duplicate warning immediately and debounces saves into one call
   input.value = 'my-plot, chart';
