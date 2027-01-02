@@ -1365,8 +1365,7 @@ void test('codeblock processor is registered on plugin', async () => {
 
   await plugin.onload();
 
-  assert.ok(registeredCodeblocks.includes('plot'), 'plot processor should be registered');
-  assert.ok(registeredCodeblocks.includes('observableplot'), 'observableplot processor should be registered');
+  assert.deepEqual(registeredCodeblocks.sort(), ['abc', 'chart', 'map', 'plot', 'timeline']);
 });
 
 void test('PlotJsRenderChild reloads on metadataCache change when note table changes', async () => {

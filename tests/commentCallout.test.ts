@@ -14,7 +14,7 @@ global.HTMLElement = dom.window.HTMLElement;
 global.Element = dom.window.Element;
 global.Node = dom.window.Node;
 
-import { extractEmojiAndContent, extractEmojiAndTitle, processCommentCallouts, transformCommentHtml } from '../src/commentCallout';
+import { extractEmojiAndContent, processCommentCallouts, transformCommentHtml } from '../src/commentCallout';
 
 void test('extractEmojiAndContent correctly extracts emoji and content', () => {
   const result1 = extractEmojiAndContent('💡 Secret Comment');
@@ -32,10 +32,6 @@ void test('extractEmojiAndContent correctly extracts emoji and content', () => {
   const result4 = extractEmojiAndContent('');
   assert.equal(result4.emoji, '💬');
   assert.equal(result4.content, '');
-
-  const result5 = extractEmojiAndTitle('📌 Important Note');
-  assert.equal(result5.emoji, '📌');
-  assert.equal(result5.title, 'Important Note');
 });
 
 void test('processCommentCallouts transforms ::cmt[😂 comment] syntax and toggles title-less popover on click', async () => {
@@ -67,41 +63,6 @@ void test('processCommentCallouts transforms ::cmt[😂 comment] syntax and togg
   triggerBtn?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(document.body.querySelector('.comment-callout-popover'), null, 'Popover should be closed on second click');
 
-  document.body.removeChild(container);
-});
-
-void test('processCommentCallouts transforms legacy block callouts inline as well', () => {
-  const container = document.createElement('div');
-  const callout = document.createElement('div');
-  callout.className = 'callout';
-  callout.dataset.callout = 'comment';
-  const title = document.createElement('div');
-  title.className = 'callout-title';
-  const titleInner = document.createElement('div');
-  titleInner.className = 'callout-title-inner';
-  titleInner.textContent = '💡 My Title';
-  title.append(titleInner);
-  const content = document.createElement('div');
-  content.className = 'callout-content';
-  const body = document.createElement('p');
-  body.textContent = 'Body text';
-  content.append(body);
-  callout.append(title, content);
-  container.append(callout);
-  document.body.appendChild(container);
-
-  processCommentCallouts(container);
-
-  const triggerBtn = container.querySelector('button.comment-callout-trigger');
-  assert.ok(triggerBtn);
-  assert.ok(triggerBtn.textContent?.includes('💡'));
-
-  triggerBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
-  const popover = document.body.querySelector('.comment-callout-popover');
-  assert.ok(popover);
-  assert.ok(popover.querySelector('.comment-callout-popover-body')?.textContent?.includes('Body text'));
-
-  triggerBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   document.body.removeChild(container);
 });
 

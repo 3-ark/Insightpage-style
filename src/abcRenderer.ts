@@ -1,14 +1,8 @@
 import type { TuneObject } from 'abcjs';
 import { setupAbcPlayback } from './abcPlayback';
+import { getActiveDocument } from './lib/domUtils';
 
 type AbcRenderFn = typeof import('abcjs')['renderAbc'];
-
-function getActiveDocument(): Document {
-  if (typeof window === 'undefined') {
-    throw new Error('Document unavailable');
-  }
-  return window.document;
-}
 
 let _renderAbc: AbcRenderFn | null = null;
 let renderAbcPromise: Promise<AbcRenderFn> | null = null;

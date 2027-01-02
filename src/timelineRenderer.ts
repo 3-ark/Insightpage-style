@@ -1,32 +1,5 @@
 import type { App, MarkdownPostProcessorContext } from 'obsidian';
-import {
-  parseEventDate,
-  parseTimelineCode,
-  parseTimelineConfig,
-  parseMarkdownTableRows,
-  mapRawRowsToTimelineData,
-  setTimelineYamlParser,
-  type TimelineEvent,
-  type ParsedTimelineData,
-  type TimelineConfig,
-} from './charts/timelineParser';
-import { parseCsvOrTsv } from './charts/tabularDataParser';
-import {
-  getTimeGranularity,
-  createAdaptiveTickFormatter,
-  formatCursorDate,
-  calculateOptimalTickCount,
-  preventTickOverlap,
-  type TimeGranularity,
-} from './lib/timeline-utils';
-import {
-  stripWikilinks,
-  parseWikilinksToHtml,
-  renderWikilinksToDom,
-} from './charts/timelineWikilinks';
-import {
-  formatTimelineTick,
-} from './charts/timelineFormatters';
+import type { ParsedTimelineData } from './charts/timelineParser';
 import {
   createTlDownloadIcon,
   setTlButtonIcon,
@@ -35,29 +8,6 @@ import { resolveTimelineData } from './charts/timelineDataResolver';
 import { createTimelineTooltip } from './charts/timelineTooltip';
 import { renderTimelineD3Chart } from './charts/timelineD3Renderer';
 import { getD3, getLoadedD3 } from './charts/plotInstance';
-
-export {
-  parseEventDate,
-  parseTimelineCode,
-  parseTimelineConfig,
-  parseCsvOrTsv,
-  parseMarkdownTableRows,
-  mapRawRowsToTimelineData,
-  setTimelineYamlParser,
-  getTimeGranularity,
-  createAdaptiveTickFormatter,
-  formatCursorDate,
-  calculateOptimalTickCount,
-  preventTickOverlap,
-  stripWikilinks,
-  parseWikilinksToHtml,
-  renderWikilinksToDom,
-  formatTimelineTick,
-  type TimelineEvent,
-  type ParsedTimelineData,
-  type TimelineConfig,
-  type TimeGranularity,
-};
 
 // Polyfill Element.prototype.isShown if missing (Obsidian defines it on HTMLElement.prototype,
 // but SVG elements inherit from Element/SVGElement, causing TypeError when e.isShown() is called).
@@ -91,7 +41,7 @@ function ensureIsShownPolyfill() {
   }
 }
 
-export async function renderTimelineBlockAsync(
+async function renderTimelineBlockAsync(
   code: string,
   container: HTMLElement,
   ctx?: MarkdownPostProcessorContext,

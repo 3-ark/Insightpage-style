@@ -1,36 +1,22 @@
 import { MarkdownRenderChild, parseYaml } from 'obsidian';
 import type { MarkdownPostProcessorContext } from 'obsidian';
-import { isRecord } from './shared/typeGuards';
+import { isRecord } from './lib/typeGuards';
 import { renderError } from './util';
 
 let _leaflet: typeof import('leaflet') | null = null;
 let leafletPromise: Promise<typeof import('leaflet')> | null = null;
-
-function exposeLeaflet(module: typeof import('leaflet')): void {
-  if (typeof window !== 'undefined') {
-    window.L = module;
-    window.Leaflet = module;
-  }
-}
 
 export function getLeaflet(): Promise<typeof import('leaflet')> {
   if (!_leaflet) {
     if (!leafletPromise) {
       leafletPromise = import('leaflet').then((loaded) => {
         _leaflet = loaded.default ?? loaded;
-        exposeLeaflet(_leaflet);
         return _leaflet;
       });
     }
     return leafletPromise;
   }
   return Promise.resolve(_leaflet);
-}
-
-export function setLeaflet(val: typeof import('leaflet')): void {
-  _leaflet = val;
-  leafletPromise = Promise.resolve(val);
-  exposeLeaflet(val);
 }
 
 type MapConfig = Record<string, unknown>;
@@ -165,12 +151,12 @@ export async function renderMapBlock(
   // Fallback center if none provided
   const initialCenter = centerCoords || [0, 0];
 
-  const supportsCanvas = typeof document !== 'undefined' &&
-    (typeof createEl === 'function'
-      ? !!createEl('canvas')?.getContext?.('2d')
-      : typeof mapDiv.createEl === 'function'
-      ? !!mapDiv.createEl('canvas')?.getContext?.('2d')
-      : !!createEl('canvas')?.getContext?.('2d'));
+  const canvas = typeof mapDiv.createEl === 'function'
+    ? mapDiv.createEl('canvas')
+    : typeof createEl === 'function'
+      ? createEl('canvas')
+      : null;
+  const supportsCanvas = !!canvas?.getContext?.('2d');
 
   let map: import('leaflet').Map;
   try {

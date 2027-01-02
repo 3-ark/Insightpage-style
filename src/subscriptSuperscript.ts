@@ -122,10 +122,13 @@ export function findSubscriptSuperscriptRanges(source: string): ScriptDecoration
   return ranges.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
-function getEditorDecorations(view: EditorView): DecorationSet {
+function getEditorDecorations(
+  view: EditorView,
+  scripts: ScriptDecorationRange[]
+): DecorationSet {
   const selection = view.state.selection;
   const ranges: Range<Decoration>[] = [];
-  for (const script of findSubscriptSuperscriptRanges(view.state.doc.toString())) {
+  for (const script of scripts) {
     const mark = script.tagName === 'sub'
       ? Decoration.mark({
         tagName: 'span',
@@ -151,14 +154,19 @@ function getEditorDecorations(view: EditorView): DecorationSet {
 export const subscriptSuperscriptEditorExtension = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
+    private scripts: ScriptDecorationRange[];
 
     constructor(view: EditorView) {
-      this.decorations = getEditorDecorations(view);
+      this.scripts = findSubscriptSuperscriptRanges(view.state.doc.toString());
+      this.decorations = getEditorDecorations(view, this.scripts);
     }
 
     update(update: ViewUpdate) {
       if (update.docChanged || update.selectionSet) {
-        this.decorations = getEditorDecorations(update.view);
+        if (update.docChanged) {
+          this.scripts = findSubscriptSuperscriptRanges(update.view.state.doc.toString());
+        }
+        this.decorations = getEditorDecorations(update.view, this.scripts);
       }
     }
   },

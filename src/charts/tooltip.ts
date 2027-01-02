@@ -1,4 +1,4 @@
-export function getOrCreateTooltip(container: HTMLElement): HTMLElement {
+function getOrCreateTooltip(container: HTMLElement): HTMLElement {
   // Performance optimization: Cache tooltip element reference on the container object
   // to avoid repeated querySelector(':scope > .chart-plot-tooltip') DOM scans when binding
   // tooltips across many chart elements (pie slices, radar vertices, Sankey flow paths).

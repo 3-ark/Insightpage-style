@@ -1,11 +1,12 @@
 {
     "name": "insightpage-style",
-    "version": "1.4.4",
-    "description": "This Plugin lets you create Charts, render abcjs, popover comment callout within Obsidian to match the styles in insightnote",
+    "version": "1.5.0",
+    "description": "Render interactive charts, sheet music, timelines, maps, and popover comments from Markdown in Obsidian.",
     "main": "main.js",
     "scripts": {
         "dev": "node dev.config.mjs",
         "build": "node release.config.mjs",
+        "typecheck": "tsc --noEmit",
         "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
         "test": "tsx --test tests/*.test.ts"
     },
@@ -14,6 +15,7 @@
     "license": "AGPL-3.0",
     "devDependencies": {
         "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.5",
         "@eslint/js": "^10.0.1",
         "@tsconfig/svelte": "^5.0.9",
         "@types/d3": "^7.4.3",
@@ -26,17 +28,16 @@
         "eslint-plugin-obsidianmd": "^0.6.0",
         "jsdom": "^31.3.0",
         "obsidian": "^1.16.0",
-        "tsx": "^4.23.16",
+        "tsx": "^4.23.18",
         "typescript": "^7.1.2",
-        "typescript-eslint": "^8.77.0"
+        "typescript-eslint": "^8.79.0"
     },
     "dependencies": {
-        "@codemirror/view": "6.44.5",
         "@observablehq/plot": "^0.6.19",
         "abcjs": "^6.7.3",
         "d3": "^7.9.2",
         "leaflet": "^1.9.4",
-        "svelte": "^5.63.0",
+        "svelte": "^5.64.0",
         "vanilla-picker": "^2.12.3"
     },
     "moduleFileExtensions": [

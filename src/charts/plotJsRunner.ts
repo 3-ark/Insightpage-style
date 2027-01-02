@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 import * as obsidian from 'obsidian';
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 import { extractTablesFromMarkdown, extractTablesFromDom } from 'src/chartFromTable';
 import { createCustomFetch, resolveTargetMarkdownFile } from './customFetch';
 import { getPlot, getD3, getLoadedPlot, getLoadedD3 } from './plotInstance';
@@ -23,7 +23,7 @@ const FILE_COMMENT_REGEX1 = /^\/\/\s*file\s*:\s*(.+)$/i;
 const FILE_COMMENT_REGEX2 = /^\/\*\s*file\s*:\s*(.+)\s*\*\/$/i;
 const VALID_IDENTIFIER_REGEX = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
 
-export function resolveToDomElement(
+function resolveToDomElement(
   val: unknown,
   PlotInst: typeof import('@observablehq/plot')
 ): HTMLElement | SVGElement | null {

@@ -6,8 +6,9 @@ import {
   rowsToTableData,
   coerceTableRow,
 } from 'src/chartFromTable';
-import { isRecord } from 'src/shared/typeGuards';
-import { parseMarkdownTableRows } from 'src/shared/tableParser';
+import { isRecord } from 'src/lib/typeGuards';
+import { clearElement } from 'src/lib/domUtils';
+import { parseMarkdownTableRows } from 'src/lib/tableParser';
 import { parseCsvOrTsv } from './tabularDataParser';
 import { toTFile, createCustomFetch } from './customFetch';
 import type Renderer from '../chartRenderer';
@@ -28,16 +29,6 @@ interface TablePosition {
 }
 
 const RELOAD_DEBOUNCE_MS = 60;
-
-function clearElement(el: HTMLElement): void {
-  if (typeof el.empty === 'function') {
-    el.empty();
-  } else if (typeof el.replaceChildren === 'function') {
-    el.replaceChildren();
-  } else {
-    el.textContent = '';
-  }
-}
 
 function swapFromBuffer(target: HTMLElement, buffer: HTMLElement): void {
   if (typeof target.replaceChildren === 'function') {

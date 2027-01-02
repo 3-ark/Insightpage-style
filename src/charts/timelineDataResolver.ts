@@ -1,7 +1,7 @@
 import type { App, BlockCache, MarkdownPostProcessorContext } from 'obsidian';
 import * as obsidian from 'obsidian';
-import { isRecord } from 'src/shared/typeGuards';
-import { parseMarkdownTableRows } from 'src/shared/tableParser';
+import { isRecord } from 'src/lib/typeGuards';
+import { parseMarkdownTableRows } from 'src/lib/tableParser';
 import {
   parseTimelineConfig,
   mapRawRowsToTimelineData,

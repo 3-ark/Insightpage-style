@@ -138,6 +138,28 @@ tileServer: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'`;
   assert.ok(tilePane, 'Tile pane layer should be present');
 });
 
+void test('renderMapBlock initializes without Obsidian DOM helpers', async () => {
+  const { renderMapBlock } = await import('../src/mapRenderer');
+  const dom = setupDom();
+  const container = dom.window.document.getElementById('container') as HTMLElement;
+  const originalCreateEl = (global as any).createEl;
+  const originalCreateDiv = (global as any).createDiv;
+
+  (global as any).createEl = undefined;
+  (global as any).createDiv = () => dom.window.document.createElement('div');
+  try {
+    await renderMapBlock('', container);
+  } finally {
+    (global as any).createEl = originalCreateEl;
+    (global as any).createDiv = originalCreateDiv;
+  }
+
+  const wrapper = container.querySelector('.leaflet-map-wrapper') as HTMLElement;
+  assert.ok(wrapper, 'Leaflet map wrapper should be present');
+  assert.equal('createEl' in wrapper, false);
+  assert.ok(container.querySelector('.leaflet-container'), 'Leaflet map should initialize');
+});
+
 void test('renderMapBlock supports markers with popups, tooltips, and custom colors', async () => {
   const { renderMapBlock } = await import('../src/mapRenderer');
   const dom = setupDom();
@@ -205,17 +227,14 @@ void test('getLeaflet returns Leaflet instance', async () => {
   assert.strictEqual(typeof L.marker, 'function', 'L.marker should be a function');
 });
 
-void test('setLeaflet exposes the module on window without promise wrappers', async () => {
-  const { getLeaflet, setLeaflet } = await import('../src/mapRenderer');
+void test('getLeaflet does not expose global aliases', async () => {
+  const { getLeaflet } = await import('../src/mapRenderer');
   const dom = setupDom();
 
   const originalLeaflet = await getLeaflet();
-  setLeaflet(originalLeaflet);
-  assert.strictEqual((dom.window as any).L, originalLeaflet);
-  assert.strictEqual((dom.window as any).Leaflet, originalLeaflet);
-
-  // Restore leaflet
-  setLeaflet(originalLeaflet);
+  assert.ok(originalLeaflet);
+  assert.equal('L' in dom.window, false);
+  assert.equal('Leaflet' in dom.window, false);
 });
 
 void test('renderMapBlock attaches MarkdownRenderChild and handles reading view lifecycle & invalidateSize', async () => {

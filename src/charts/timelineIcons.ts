@@ -1,6 +1,6 @@
-import { createSvgIcon, setButtonIcon } from '../shared/svgIcons';
+import { createSvgIcon, setButtonIcon } from '../lib/svgIcons';
 
-export function createTlSvgIcon(
+function createTlSvgIcon(
   attrs: Record<string, string>,
   children: Array<{ tag: string; attrs: Record<string, string> }>
 ): SVGSVGElement {

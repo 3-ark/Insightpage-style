@@ -1,7 +1,7 @@
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - svelte@5.57.2 || 5.58.1 || 5.60.0 || 5.60.2
+  - svelte@5.57.2 || 5.58.1 || 5.60.0 || 5.60.2 || 5.63.1 || 5.64.0
   - '@types/chroma-js@3.1.3'
   - '@types/node@26.6.6 || 26.6.10'
   - d3-array@3.2.5
@@ -43,3 +43,4 @@ minimumReleaseAgeExclude:
   - '@codemirror/view@6.44.0'
   - '@types/leaflet@1.9.23'
   - obsidian@1.16.0
+  - tsx@4.23.18

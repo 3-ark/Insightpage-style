@@ -4,7 +4,7 @@ import {
   type RequestUrlParam,
   type RequestUrlResponse,
 } from 'obsidian';
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 
 interface ObsidianRequestModule {
   requestUrl: (request: RequestUrlParam | string) => Promise<RequestUrlResponse>;

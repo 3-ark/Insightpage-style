@@ -9,6 +9,7 @@ esbuild.build({
     external: ['obsidian', 'moment', '@codemirror/state', '@codemirror/view'],
     format: 'cjs',
     minify: true,
+    legalComments: "none",
     logLevel: "info",
     treeShaking: true,
     plugins: [sveltePlugin({

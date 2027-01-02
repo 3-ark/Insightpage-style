@@ -81,7 +81,7 @@ Module.prototype.require = function (id: string) {
         onload() {}
         onunload() {}
       },
-      parseYaml: (str: string) => null,
+      parseYaml: () => null,
       requestUrl: async () => ({ status: 200, text: '' }),
     };
   }
@@ -433,14 +433,14 @@ void test('edge case [Plot JS]: top-level await and display() function multiple 
 // SYSTEM 4: Zoomable Timeline DSL (timeline)
 // -------------------------------------------------------------
 void test('edge case [Timeline DSL]: single event with no duration (instant event)', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const container = document.createElement('div');
 
   const code = JSON.stringify([
     { title: 'Moon Landing', start: '1969-07-20' },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const svg = container.querySelector('svg');
@@ -451,7 +451,7 @@ void test('edge case [Timeline DSL]: single event with no duration (instant even
 });
 
 void test('edge case [Timeline DSL]: inverted start and end dates (end < start auto-swap)', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const container = document.createElement('div');
 
   // Start is 2025, End is 2020
@@ -459,7 +459,7 @@ void test('edge case [Timeline DSL]: inverted start and end dates (end < start a
     { title: 'Backwards Event', start: '2025-01-01', end: '2020-01-01' },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const eventBar = container.querySelector('.event-bar') as SVGRectElement;
@@ -469,7 +469,7 @@ void test('edge case [Timeline DSL]: inverted start and end dates (end < start a
 });
 
 void test('edge case [Timeline DSL]: ongoing events with various keywords (present, now, current)', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const container = document.createElement('div');
 
   const code = JSON.stringify([
@@ -478,7 +478,7 @@ void test('edge case [Timeline DSL]: ongoing events with various keywords (prese
     { title: 'Active Task 3', start: '2024-01-01', ongoing: true },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const nowIndicator = container.querySelector('.now-indicator');
@@ -486,7 +486,7 @@ void test('edge case [Timeline DSL]: ongoing events with various keywords (prese
 });
 
 void test('edge case [Timeline DSL]: BC dates and era-spanning events', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const container = document.createElement('div');
 
   const code = JSON.stringify([
@@ -494,7 +494,7 @@ void test('edge case [Timeline DSL]: BC dates and era-spanning events', async ()
     { title: 'Roman Empire', start: '27 BCE', end: '476 AD', type: 'History' },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const eventGroups = container.querySelectorAll('.event-group');
@@ -502,7 +502,7 @@ void test('edge case [Timeline DSL]: BC dates and era-spanning events', async ()
 });
 
 void test('edge case [Timeline DSL]: special characters, HTML tags, and wikilinks in title', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const container = document.createElement('div');
 
   const code = JSON.stringify([
@@ -514,7 +514,7 @@ void test('edge case [Timeline DSL]: special characters, HTML tags, and wikilink
     },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const label = container.querySelector('.event-label');
@@ -526,15 +526,15 @@ void test('edge case [Timeline DSL]: special characters, HTML tags, and wikilink
 });
 
 void test('edge case [Timeline DSL]: empty or malformed dataset renders clean error block', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
 
   // 1. Empty events array
   const c1 = document.createElement('div');
-  await renderTimelineBlockAsync('[]', c1);
+  await renderTimelineBlock('[]', c1);
   assert.ok(c1.querySelector('.chart-error'), 'Empty array should display chart-error');
 
   // 2. Malformed non-YAML/JSON syntax
   const c2 = document.createElement('div');
-  await renderTimelineBlockAsync('invalid json {{{', c2);
+  await renderTimelineBlock('invalid json {{{', c2);
   assert.ok(c2.querySelector('.chart-error'), 'Malformed syntax should display chart-error');
 });

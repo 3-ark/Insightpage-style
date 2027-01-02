@@ -1,33 +1,10 @@
 import { App, MarkdownView, Modal } from "obsidian";
 import type Renderer from "../chartRenderer"
-import type { ChartPluginSettings } from "../constants/settingsConstants";
+import { getPrimaryChartLanguage, type ChartPluginSettings } from "../constants/settingsConstants";
 
 interface SvelteRuntime {
 	mount(component: unknown, options: { target: HTMLElement; props: Record<string, unknown> }): unknown;
 	unmount(component: unknown): unknown;
-}
-
-interface HelperModalModule {
-	default?: unknown;
-}
-
-let svelteRuntimePromise: Promise<SvelteRuntime> | null = null;
-function getSvelteRuntime(): Promise<SvelteRuntime> {
-	if (!svelteRuntimePromise) {
-		svelteRuntimePromise = import('svelte').then((runtime) => runtime);
-	}
-	return svelteRuntimePromise;
-}
-
-let helperModalPromise: Promise<unknown> | null = null;
-function getHelperModal(): Promise<unknown> {
-	if (!helperModalPromise) {
-		helperModalPromise = import('./HelperModal.svelte').then((loaded) => {
-			const module = loaded as HelperModalModule;
-			return module.default ?? loaded;
-		});
-	}
-	return helperModalPromise;
 }
 
 export class CreationHelperModal extends Modal {
@@ -50,9 +27,9 @@ export class CreationHelperModal extends Modal {
 		const { contentEl, view, renderer} = this;
 		contentEl.empty();
 		try {
-			const [svelte, HelperModal] = await Promise.all([
-				getSvelteRuntime(),
-				getHelperModal(),
+			const [svelte, { default: HelperModal }] = await Promise.all([
+				import('svelte'),
+				import('./HelperModal.svelte'),
 			]);
 			if (openGeneration !== this.openGeneration) return;
 			this.svelteRuntime = svelte;
@@ -61,6 +38,7 @@ export class CreationHelperModal extends Modal {
 				props: {
 					editor: view.editor,
 					renderer,
+					chartLanguage: getPrimaryChartLanguage(this.settings),
 					onclose: () => this.close()
 				}
 			});

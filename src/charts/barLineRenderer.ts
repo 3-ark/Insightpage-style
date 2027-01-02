@@ -11,6 +11,7 @@ import {
   resolveAxisConfig,
   resolveFillConfig,
   resolveLabelConfig,
+  type TrendlineConfig,
 } from './chartConfig';
 import { getPlot, getLoadedPlot } from './plotInstance';
 
@@ -35,6 +36,9 @@ interface ChartYaml {
   indexAxis?: string;
   stacked?: boolean;
   tension?: boolean;
+  trendline?: TrendlineConfig | boolean;
+  trending?: TrendlineConfig | boolean;
+  trend?: TrendlineConfig | boolean;
   pointRadius?: number | string;
   radius?: number | string;
   r?: number | string;
@@ -42,7 +46,7 @@ interface ChartYaml {
   dots?: boolean;
   fillOpacity?: number;
   legend?: boolean;
-  options?: { legend?: boolean };
+  options?: { legend?: boolean; trendline?: TrendlineConfig | boolean };
   xTicks?: number | string[];
   ticks?: number | string[];
   x?: { ticks?: number | string[] };
@@ -55,7 +59,6 @@ interface ChartYaml {
   subtitle?: string | number;
   caption?: string | number;
   grid?: boolean;
-  rMax?: number;
 }
 
 interface ChartDataPoint {
@@ -353,6 +356,95 @@ export async function prepareChartDataset(
           fontSize: labelConfig.fontSize,
         })
       );
+    }
+
+    // Trendline (Linear Regression)
+    const rawTrend = yaml.trendline ?? yaml.trending ?? yaml.trend ?? yaml.options?.trendline;
+    const trendConfig =
+      typeof rawTrend === 'boolean' || (rawTrend && typeof rawTrend === 'object')
+        ? rawTrend
+        : undefined;
+
+    if (trendConfig && sortedLineData.length > 0) {
+      const isObj = typeof trendConfig === 'object';
+      const strokeColor = isObj && trendConfig.stroke ? trendConfig.stroke : 'series';
+      const strokeWidth = isObj && trendConfig.strokeWidth ? trendConfig.strokeWidth : 2;
+      const strokeDash =
+        isObj && trendConfig.strokeDasharray
+          ? trendConfig.strokeDasharray
+          : isObj && trendConfig.stroke
+          ? undefined
+          : '4,4';
+      const isContinuousX =
+        hasDateLabels || sortedLineData.every((d) => typeof d.x === 'number');
+
+      if (isContinuousX) {
+        const ciVal = isObj && trendConfig.ci !== undefined ? (trendConfig.ci ? 0.95 : undefined) : undefined;
+        const fillVal =
+          isObj && trendConfig.fill
+            ? typeof trendConfig.fill === 'string'
+              ? trendConfig.fill
+              : 'series'
+            : null;
+        marks.push(
+          PlotInst.linearRegressionY(sortedLineData, {
+            x: 'x',
+            y: 'y',
+            stroke: strokeColor,
+            strokeWidth,
+            strokeDasharray: strokeDash,
+            ci: ciVal,
+            fill: fillVal,
+          })
+        );
+      } else {
+        // Categorical string x labels: compute ordinary least squares over label index per series
+        // so the trendline aligns with discrete categories without producing NaN.
+        const seriesGroups = new Map<string, ChartDataPoint[]>();
+        for (const pt of sortedLineData) {
+          let group = seriesGroups.get(pt.series);
+          if (!group) {
+            group = [];
+            seriesGroups.set(pt.series, group);
+          }
+          group.push(pt);
+        }
+        const trendPoints: ChartDataPoint[] = [];
+        for (const group of seriesGroups.values()) {
+          const n = group.length;
+          if (n < 2) continue;
+          let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+          for (let i = 0; i < n; i++) {
+            const x = group[i].index;
+            const y = group[i].y;
+            sumX += x;
+            sumY += y;
+            sumXY += x * y;
+            sumX2 += x * x;
+          }
+          const denom = n * sumX2 - sumX * sumX;
+          if (denom === 0) continue;
+          const slope = (n * sumXY - sumX * sumY) / denom;
+          const intercept = (sumY - slope * sumX) / n;
+          for (let i = 0; i < n; i++) {
+            trendPoints.push({
+              ...group[i],
+              y: slope * group[i].index + intercept,
+            });
+          }
+        }
+        if (trendPoints.length > 0) {
+          marks.push(
+            PlotInst.lineY(trendPoints, {
+              x: 'x',
+              y: 'y',
+              stroke: strokeColor,
+              strokeWidth,
+              strokeDasharray: strokeDash,
+            })
+          );
+        }
+      }
     }
   } else {
     // Default / Bar

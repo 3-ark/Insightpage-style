@@ -1,15 +1,8 @@
-import { isRecord } from 'src/shared/typeGuards';
 import { createChartContainer, appendChartCaption } from '../util';
-import { asString, asStringRecord, asNumberRecord } from './chartConfig';
+import { asChartConfig, asString, asStringRecord, asNumberRecord } from './chartConfig';
 import { bindPlotStyleTooltip } from './tooltip';
 
 let sankeyGradCounter = 0;
-
-type ChartConfig = Record<string, unknown>;
-
-function asChartConfig(value: unknown): ChartConfig {
-  return isRecord(value) ? value : {};
-}
 
 export function renderSankeyChart(
   yaml: unknown,
@@ -335,8 +328,6 @@ export function renderSankeyChart(
     path.setAttribute('stroke-width', `${linkStrokeWidth}`);
     path.setAttribute('stroke-opacity', '0.5');
     path.setAttribute('class', 'chart-sankey-link');
-    path.addEventListener('mouseenter', () => path.setAttribute('stroke-opacity', '0.85'));
-    path.addEventListener('mouseleave', () => path.setAttribute('stroke-opacity', '0.5'));
 
     bindPlotStyleTooltip(path, container, () => `${flow.from} ➔ ${flow.to}\nFlow: ${flow.flow}`);
     svg.appendChild(path);

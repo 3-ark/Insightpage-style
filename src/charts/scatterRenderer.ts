@@ -1,8 +1,9 @@
 import type * as Plot from '@observablehq/plot';
-import { isRecord } from 'src/shared/typeGuards';
+import { isRecord } from 'src/lib/typeGuards';
 
 import type { MarkLineConfig, TrendlineConfig } from './chartConfig';
 import {
+  asChartConfig,
   asString,
   isLogScale,
   extractMarkLines,
@@ -22,7 +23,6 @@ export interface ScatterPoint {
   [key: string]: unknown;
 }
 
-type ChartConfig = Record<string, unknown>;
 type DataRow = Record<string, unknown>;
 
 interface TabularMeta {
@@ -37,10 +37,6 @@ interface TabularMeta {
 
 interface ScatterData extends Array<ScatterPoint> {
   __tabularMeta?: TabularMeta;
-}
-
-function asChartConfig(value: unknown): ChartConfig {
-  return typeof value === 'object' && value !== null ? value as ChartConfig : {};
 }
 
 function asDataRows(value: unknown): DataRow[] {
@@ -82,7 +78,7 @@ function findMatchingColumn(candidates: string[], availableKeys: string[]): stri
 /**
  * Extracts and normalizes scatter data points from various schema formats:
  * - tableRows / tabular data: array of row objects mapped across columns (x, y, fill, text, r)
- * - series / datasets: [{ title, data: [[x, y], ...] | [{x, y}, ...] | [num, num, ...] }]
+ * - series: [{ title, data: [[x, y], ...] | [{x, y}, ...] | [num, num, ...] }]
  * - data: [[x, y], ...] | [{x, y, series}, ...]
  * - labels-to-x mapping when data contains 1D numeric values
  */
@@ -238,11 +234,7 @@ export function extractScatterData(
   }
 
   const dataConfig = asChartConfig(config.data);
-  const rawSeries =
-    config.series ||
-    config.datasets ||
-    dataConfig.series ||
-    dataConfig.datasets;
+  const rawSeries = config.series || dataConfig.series;
 
   if (Array.isArray(rawSeries) && rawSeries.length > 0) {
     for (let sIdx = 0; sIdx < rawSeries.length; sIdx++) {
@@ -454,8 +446,6 @@ export function buildScatterPlotOptions(
       ? config.trending as boolean | TrendlineConfig
       : typeof config.trend === 'boolean' || typeof config.trend === 'object'
       ? config.trend as boolean | TrendlineConfig
-      : typeof config.bestFit === 'boolean' || typeof config.bestFit === 'object'
-      ? config.bestFit as boolean | TrendlineConfig
       : typeof optionsConfig.trendline === 'boolean' || typeof optionsConfig.trendline === 'object'
       ? optionsConfig.trendline as boolean | TrendlineConfig
       : undefined);

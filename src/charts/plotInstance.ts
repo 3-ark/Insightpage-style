@@ -9,7 +9,7 @@ let loadedD3: D3Module | null = null;
 
 type PlotRecord = Record<PropertyKey, unknown>;
 
-function isRecord(value: unknown): value is PlotRecord {
+function isObject(value: unknown): value is PlotRecord {
   return typeof value === 'object' && value !== null;
 }
 
@@ -18,7 +18,7 @@ function asFunction(value: unknown): UnknownFunction | null {
 }
 
 function isIterable(value: unknown): value is Iterable<unknown> {
-  return isRecord(value) && typeof value[Symbol.iterator] === 'function';
+  return isObject(value) && typeof value[Symbol.iterator] === 'function';
 }
 
 const VALID_FRAME_ANCHORS = new Set([
@@ -103,21 +103,21 @@ export function wrapPlotInstance(originalPlot: PlotModule): PlotModule {
                 typeof options.frameAnchor === 'function'
                   ? (options.frameAnchor as (d: unknown) => unknown)
                   : typeof options.frameAnchor === 'string'
-                  ? (d: unknown) => isRecord(d) ? d[options.frameAnchor as string] : undefined
+                  ? (d: unknown) => isObject(d) ? d[options.frameAnchor as string] : undefined
                   : null;
 
               const dxGetter =
                 typeof options.dx === 'function'
                   ? (options.dx as (d: unknown) => unknown)
                   : typeof options.dx === 'string' && isNaN(Number(options.dx))
-                  ? (d: unknown) => isRecord(d) ? d[options.dx as string] : undefined
+                  ? (d: unknown) => isObject(d) ? d[options.dx as string] : undefined
                   : null;
 
               const dyGetter =
                 typeof options.dy === 'function'
                   ? (options.dy as (d: unknown) => unknown)
                   : typeof options.dy === 'string' && isNaN(Number(options.dy))
-                  ? (d: unknown) => isRecord(d) ? d[options.dy as string] : undefined
+                  ? (d: unknown) => isObject(d) ? d[options.dy as string] : undefined
                   : null;
 
               // Group items by resolved (anchor, dx, dy)
@@ -191,11 +191,6 @@ export function getLoadedPlot(): PlotModule | null {
   return loadedPlot;
 }
 
-export function setPlot(val: PlotModule): void {
-  loadedPlot = wrapPlotInstance(val);
-  plotPromise = Promise.resolve(loadedPlot);
-}
-
 export function getD3(): Promise<D3Module> {
   if (loadedD3) return Promise.resolve(loadedD3);
   if (!d3Promise) {
@@ -209,9 +204,4 @@ export function getD3(): Promise<D3Module> {
 
 export function getLoadedD3(): D3Module | null {
   return loadedD3;
-}
-
-export function setD3(val: D3Module): void {
-  loadedD3 = val;
-  d3Promise = Promise.resolve(loadedD3);
 }
