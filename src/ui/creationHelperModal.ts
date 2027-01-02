@@ -7,29 +7,6 @@ interface SvelteRuntime {
 	unmount(component: unknown): unknown;
 }
 
-interface HelperModalModule {
-	default?: unknown;
-}
-
-let svelteRuntimePromise: Promise<SvelteRuntime> | null = null;
-function getSvelteRuntime(): Promise<SvelteRuntime> {
-	if (!svelteRuntimePromise) {
-		svelteRuntimePromise = import('svelte').then((runtime) => runtime);
-	}
-	return svelteRuntimePromise;
-}
-
-let helperModalPromise: Promise<unknown> | null = null;
-function getHelperModal(): Promise<unknown> {
-	if (!helperModalPromise) {
-		helperModalPromise = import('./HelperModal.svelte').then((loaded) => {
-			const module = loaded as HelperModalModule;
-			return module.default ?? loaded;
-		});
-	}
-	return helperModalPromise;
-}
-
 export class CreationHelperModal extends Modal {
 	view: MarkdownView;
 	settings: ChartPluginSettings;
@@ -50,12 +27,12 @@ export class CreationHelperModal extends Modal {
 		const { contentEl, view, renderer} = this;
 		contentEl.empty();
 		try {
-			const [svelte, HelperModal] = await Promise.all([
-				getSvelteRuntime(),
-				getHelperModal(),
+			const [svelte, { default: HelperModal }] = await Promise.all([
+				import('svelte'),
+				import('./HelperModal.svelte'),
 			]);
 			if (openGeneration !== this.openGeneration) return;
-			this.svelteRuntime = svelte;
+			this.svelteRuntime = svelte as SvelteRuntime;
 			this.component = svelte.mount(HelperModal, {
 				target: contentEl,
 				props: {

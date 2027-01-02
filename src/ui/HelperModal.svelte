@@ -18,14 +18,12 @@
   } = $props();
 
   let chartType: string = $state("bar");
-  let lastChart: HTMLElement | SVGElement | null = null;
   let tension: number = $state(20);
   let width: number = $state(80);
   let fill: boolean = $state(false);
-  let labelColors: boolean = $state(false);
   let startAtZero: boolean = $state(false);
   let bestFit: boolean = $state(false);
-  let bestFitTitle: string | undefined = $state(undefined);
+  let bestFitTitle: string = $state("");
   let bestFitNumber: string = $state("0");
   let labels: string = $state("");
   let data: DataField[] = $state([{ dataTitle: "", data: "" }]);
@@ -33,10 +31,10 @@
 
   const debouncedRenderChart = debounce(
     async (yaml: string, el: HTMLElement) => {
-      if (previewElement) previewElement.empty();
+      el.empty();
       try {
         const prepared = await renderer.datasetPrep(parseYaml(yaml), el);
-        lastChart = await renderer.renderRaw(prepared, el);
+        await renderer.renderRaw(prepared, el);
       } catch (error) {
         renderError(error, el);
       }
@@ -53,12 +51,12 @@ ${data
   .join("\n")}
 tension: ${tension / 100}
 width: ${width}%
-labelColors: ${labelColors}
 fill: ${fill}
-beginAtZero: ${startAtZero}
-bestFit: ${bestFit}
-bestFitTitle: ${bestFitTitle}
-bestFitNumber: ${bestFitNumber}`);
+beginAtZero: ${startAtZero}${
+  bestFit
+    ? `\nbestFit: true${bestFitTitle.trim() ? `\nbestFitTitle: ${bestFitTitle.trim()}` : ""}\nbestFitNumber: ${bestFitNumber}`
+    : ""
+}`);
 
   $effect(() => {
     if (previewElement) {
@@ -147,19 +145,6 @@ bestFitNumber: ${bestFitNumber}`);
           </tr>
           <tr>
             <td class="desc"
-              ><p class="mainDesc">Distinct Colors</p>
-              <p class="subDesc">Use distinct Colors for each Label</p></td
-            ><td class="controlElement"
-              ><input
-                type="checkbox"
-                class="task-list-item-checkbox"
-                style="width: 16px; height: 16px"
-                bind:checked={labelColors}
-              /></td
-            >
-          </tr>
-          <tr>
-            <td class="desc"
               ><p class="mainDesc">Start at Zero</p>
               <p class="subDesc">Don't cut the graph at the bottom</p></td
             ><td class="controlElement"
@@ -194,7 +179,7 @@ bestFitNumber: ${bestFitNumber}`);
       <hr />
       <table style="width:100%">
         <tbody>
-          {#each data as d, i}
+          {#each data as d}
             <tr>
               <td class="desc"
                 ><p class="mainDesc">Y Axis</p>

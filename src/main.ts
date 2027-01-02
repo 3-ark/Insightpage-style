@@ -332,6 +332,15 @@ export default class ChartPlugin extends Plugin {
         },
       });
 
+      const isMarkdownTableSelection = (
+        editor: Editor,
+        ctx: MarkdownView | MarkdownFileInfo
+      ): boolean => {
+        if (!(ctx instanceof MarkdownView)) return false;
+        const selection = editor.getSelection();
+        return selection.split('\n').length >= 3 && selection.split('|').length >= 2;
+      };
+
       this.addCommand({
         id: 'chart-from-table-column',
         name: 'Create Chart from Table (Column oriented Layout)',
@@ -340,12 +349,7 @@ export default class ChartPlugin extends Plugin {
           editor: Editor,
           ctx: MarkdownView | MarkdownFileInfo
         ) => {
-          const selection = editor.getSelection();
-          if (
-            ctx instanceof MarkdownView &&
-            selection.split('\n').length >= 3 &&
-            selection.split('|').length >= 2
-          ) {
+          if (isMarkdownTableSelection(editor, ctx)) {
             if (!checking) {
               const chartLanguage = getPrimaryChartLanguage(this.settings);
               void import('./chartFromTable').then(({ chartFromTable }) =>
@@ -366,11 +370,7 @@ export default class ChartPlugin extends Plugin {
           editor: Editor,
           ctx: MarkdownView | MarkdownFileInfo
         ) => {
-          if (
-            ctx instanceof MarkdownView &&
-            editor.getSelection().split('\n').length >= 3 &&
-            editor.getSelection().split('|').length >= 2
-          ) {
+          if (isMarkdownTableSelection(editor, ctx)) {
             if (!checking) {
               const chartLanguage = getPrimaryChartLanguage(this.settings);
               void import('./chartFromTable').then(({ chartFromTable }) =>

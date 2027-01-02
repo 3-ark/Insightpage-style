@@ -37,9 +37,6 @@
         border: none;
         margin: 0;
         padding: 1em 0.5em;
-    }
-
-    button {
         fill: currentColor;
     }
 

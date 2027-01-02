@@ -16,7 +16,7 @@ div.chart-error {
 }
 
 div.chart-error pre > code {
-  color: crimson ;
+  color: crimson;
 }
 
 /* Observable Plot Figure, Title, Subtitle, Caption & Tooltip Styling */
@@ -101,7 +101,7 @@ div.chart-plot-tooltip {
 }
 
 .print .insightpage-chart-block {
-  /* Hardcoded with for printed Charts, see #41 */
+  /* Hardcoded width for printed Charts, see #41 */
   width: 500px;
 }
 
@@ -219,14 +219,6 @@ div.chart-plot-tooltip {
     border-radius: 0.25rem;
     background-color: var(--background-secondary, #f8f9fa);
     width: 100%;
-  }
-
-  .comment-callout-print-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
-    font-size: 0.875rem;
   }
 
   .comment-callout-print-body {
@@ -765,14 +757,12 @@ div.timeline-action-btns:focus-within {
   fill: var(--text-muted, #64748b);
   font-size: 12px;
   font-weight: 500;
-  dy: -6px;
 }
 
 .timeline-svg .axis-bottom .tick text {
   fill: var(--text-muted, #64748b);
   font-size: 12px;
   font-weight: 500;
-  dy: 14px;
 }
 
 .timeline-svg .grid .tick line {
