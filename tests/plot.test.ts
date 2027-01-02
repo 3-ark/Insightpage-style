@@ -1365,7 +1365,21 @@ void test('codeblock processor is registered on plugin', async () => {
 
   await plugin.onload();
 
-  assert.deepEqual(registeredCodeblocks.sort(), ['abc', 'chart', 'map', 'plot', 'timeline']);
+  assert.deepEqual(registeredCodeblocks.sort(), [
+    'abc',
+    'abcjs',
+    'chart',
+    'event-timeline',
+    'leaflet',
+    'map',
+    'observable',
+    'observableplot',
+    'plot',
+    'scatter',
+    'scatterplot',
+    'timeline',
+    'timeline-chart',
+  ]);
 });
 
 void test('PlotJsRenderChild reloads on metadataCache change when note table changes', async () => {
