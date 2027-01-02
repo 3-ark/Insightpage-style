@@ -120,36 +120,6 @@ export default class Renderer {
           return plotEl;
         }
 
-        // 6. Legacy / Raw spec object conversion
-        const rawYaml = (typeof dataObj.chartOptions === 'object' && dataObj.chartOptions !== null
-          ? dataObj.chartOptions
-          : dataObj) as Record<string, unknown>;
-
-        const dataSub = typeof rawYaml.data === 'object' && rawYaml.data !== null
-          ? (rawYaml.data as Record<string, unknown>)
-          : null;
-
-        if (dataSub && Array.isArray(dataSub.labels) && Array.isArray(dataSub.datasets)) {
-          const labels = dataSub.labels;
-          const series = dataSub.datasets.map((ds: unknown) => {
-            const dsObj = typeof ds === 'object' && ds !== null ? (ds as Record<string, unknown>) : {};
-            return {
-              title: typeof dsObj.label === 'string' ? dsObj.label : '',
-              data: Array.isArray(dsObj.data) ? dsObj.data : [],
-            };
-          });
-          const optionsObj = typeof rawYaml.options === 'object' && rawYaml.options !== null
-            ? (rawYaml.options as Record<string, unknown>)
-            : {};
-          const convertedYaml = {
-            type: typeof rawYaml.type === 'string' ? rawYaml.type : 'bar',
-            labels,
-            series,
-            ...optionsObj,
-          };
-          const prep = await this.datasetPrep(convertedYaml, el);
-          return await this.renderRaw(prep, el, sourcePath);
-        }
       }
 
       // 5. JavaScript code string execution (supports async/await and auto-return of last expression)

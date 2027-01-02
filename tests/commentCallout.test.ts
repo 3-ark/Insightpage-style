@@ -14,7 +14,7 @@ global.HTMLElement = dom.window.HTMLElement;
 global.Element = dom.window.Element;
 global.Node = dom.window.Node;
 
-import { extractEmojiAndContent, extractEmojiAndTitle, processCommentCallouts, transformCommentHtml } from '../src/commentCallout';
+import { extractEmojiAndContent, processCommentCallouts, transformCommentHtml } from '../src/commentCallout';
 
 void test('extractEmojiAndContent correctly extracts emoji and content', () => {
   const result1 = extractEmojiAndContent('💡 Secret Comment');
@@ -32,10 +32,6 @@ void test('extractEmojiAndContent correctly extracts emoji and content', () => {
   const result4 = extractEmojiAndContent('');
   assert.equal(result4.emoji, '💬');
   assert.equal(result4.content, '');
-
-  const result5 = extractEmojiAndTitle('📌 Important Note');
-  assert.equal(result5.emoji, '📌');
-  assert.equal(result5.title, 'Important Note');
 });
 
 void test('processCommentCallouts transforms ::cmt[😂 comment] syntax and toggles title-less popover on click', async () => {

@@ -328,8 +328,6 @@ export function renderSankeyChart(
     path.setAttribute('stroke-width', `${linkStrokeWidth}`);
     path.setAttribute('stroke-opacity', '0.5');
     path.setAttribute('class', 'chart-sankey-link');
-    path.addEventListener('mouseenter', () => path.setAttribute('stroke-opacity', '0.85'));
-    path.addEventListener('mouseleave', () => path.setAttribute('stroke-opacity', '0.5'));
 
     bindPlotStyleTooltip(path, container, () => `${flow.from} ➔ ${flow.to}\nFlow: ${flow.flow}`);
     svg.appendChild(path);

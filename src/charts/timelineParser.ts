@@ -201,7 +201,7 @@ export function parseEventDate(val: string | number | Date | undefined, fallback
   return fallback;
 }
 
-export function parseYamlValue(val: string): unknown {
+function parseYamlValue(val: string): unknown {
   if (!val) return '';
   const trimmed = val.trim();
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
@@ -224,7 +224,7 @@ export function parseYamlValue(val: string): unknown {
   return trimmed;
 }
 
-export function parseSimpleYaml(str: string): unknown {
+function parseSimpleYaml(str: string): unknown {
   const lines = str.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
   if (lines.length === 0) return null;
 
@@ -300,7 +300,7 @@ export function parseSimpleYaml(str: string): unknown {
   return Object.keys(root).length > 0 ? root : null;
 }
 
-export function safeParseYaml(str: string): unknown {
+function safeParseYaml(str: string): unknown {
   try {
     if (timelineYamlParser) {
       const parsed = timelineYamlParser(str);
@@ -312,7 +312,7 @@ export function safeParseYaml(str: string): unknown {
   return parseSimpleYaml(str);
 }
 
-export function parseLooseObjectLiteral(code: string): unknown {
+function parseLooseObjectLiteral(code: string): unknown {
   let cleaned = code.trim();
   if (cleaned.includes('Date.now()')) {
     cleaned = cleaned.replace(/\bDate\.now\(\)/g, String(Date.now()));
@@ -582,7 +582,7 @@ export function parseTimelineCode(code: string): ParsedTimelineData {
     } else if (
       wrapped.startsWith('{') &&
       wrapped.endsWith('}') &&
-      !/\b(events|data|yourData)\s*:/i.test(wrapped)
+      !/\b(events|data)\s*:/i.test(wrapped)
     ) {
       wrapped = '[' + wrapped + ']';
     }
@@ -641,7 +641,6 @@ export function parseTimelineCode(code: string): ParsedTimelineData {
   } else if (isRecord(rawParsed)) {
     if (Array.isArray(rawParsed.events)) eventsArr = toTimelineEvents(rawParsed.events);
     else if (Array.isArray(rawParsed.data)) eventsArr = toTimelineEvents(rawParsed.data);
-    else if (Array.isArray(rawParsed.yourData)) eventsArr = toTimelineEvents(rawParsed.yourData);
     else eventsArr = [rawParsed as unknown as TimelineEvent];
 
     if (Array.isArray(rawParsed.categories)) {

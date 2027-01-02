@@ -23,7 +23,6 @@ export interface ScatterPoint {
   [key: string]: unknown;
 }
 
-type ChartConfig = Record<string, unknown>;
 type DataRow = Record<string, unknown>;
 
 interface TabularMeta {
@@ -79,7 +78,7 @@ function findMatchingColumn(candidates: string[], availableKeys: string[]): stri
 /**
  * Extracts and normalizes scatter data points from various schema formats:
  * - tableRows / tabular data: array of row objects mapped across columns (x, y, fill, text, r)
- * - series / datasets: [{ title, data: [[x, y], ...] | [{x, y}, ...] | [num, num, ...] }]
+ * - series: [{ title, data: [[x, y], ...] | [{x, y}, ...] | [num, num, ...] }]
  * - data: [[x, y], ...] | [{x, y, series}, ...]
  * - labels-to-x mapping when data contains 1D numeric values
  */
@@ -235,11 +234,7 @@ export function extractScatterData(
   }
 
   const dataConfig = asChartConfig(config.data);
-  const rawSeries =
-    config.series ||
-    config.datasets ||
-    dataConfig.series ||
-    dataConfig.datasets;
+  const rawSeries = config.series || dataConfig.series;
 
   if (Array.isArray(rawSeries) && rawSeries.length > 0) {
     for (let sIdx = 0; sIdx < rawSeries.length; sIdx++) {

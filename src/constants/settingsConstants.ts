@@ -5,7 +5,7 @@ export type CodeBlockProcessorKey =
     | 'map'
     | 'timeline';
 
-export const CODE_BLOCK_PROCESSOR_KEYS: readonly CodeBlockProcessorKey[] = [
+const CODE_BLOCK_PROCESSOR_KEYS: readonly CodeBlockProcessorKey[] = [
     'chart',
     'plot',
     'abc',

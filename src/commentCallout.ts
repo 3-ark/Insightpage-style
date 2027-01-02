@@ -16,11 +16,6 @@ export function extractEmojiAndContent(rawText: string): { emoji: string; conten
   return { emoji: '💬', content: trimmed };
 }
 
-export function extractEmojiAndTitle(rawText: string): { emoji: string; title: string } {
-  const { emoji, content } = extractEmojiAndContent(rawText);
-  return { emoji, title: content };
-}
-
 function parseSafeHtmlFragment(rawHtml: string, doc?: Document): DocumentFragment | null {
   if (!rawHtml) return null;
   const sanitizeHTMLToDom = getHtmlSanitizer();
@@ -46,7 +41,7 @@ function setHtmlSafely(targetEl: HTMLElement, rawHtml: string): void {
   }
 }
 
-export function bindPopoverToTrigger(triggerBtn: HTMLButtonElement, content: string) {
+function bindPopoverToTrigger(triggerBtn: HTMLButtonElement, content: string) {
   let popoverEl: HTMLElement | null = null;
   let outsideClickListener: ((e: MouseEvent) => void) | null = null;
   let escKeyListener: ((e: KeyboardEvent) => void) | null = null;
@@ -171,7 +166,7 @@ interface BalancedCmtMatch {
   endIndex: number;
 }
 
-export function findBalancedCmtMatches(text: string): BalancedCmtMatch[] {
+function findBalancedCmtMatches(text: string): BalancedCmtMatch[] {
   const matches: BalancedCmtMatch[] = [];
   if (!text || !text.includes('::cmt')) return matches;
 
@@ -259,7 +254,7 @@ function createCommentFragment(
   return fragment;
 }
 
-export function createCommentElement(rawContent: string): HTMLElement {
+function createCommentElement(rawContent: string): HTMLElement {
   const { emoji, content } = extractEmojiAndContent(rawContent);
 
   const wrapper = createSpan();

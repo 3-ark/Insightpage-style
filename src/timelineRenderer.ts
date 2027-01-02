@@ -21,12 +21,8 @@ import {
 } from './lib/timeline-utils';
 import {
   stripWikilinks,
-  parseWikilinksToHtml,
   renderWikilinksToDom,
 } from './charts/timelineWikilinks';
-import {
-  formatTimelineTick,
-} from './charts/timelineFormatters';
 import {
   createTlDownloadIcon,
   setTlButtonIcon,
@@ -50,9 +46,7 @@ export {
   calculateOptimalTickCount,
   preventTickOverlap,
   stripWikilinks,
-  parseWikilinksToHtml,
   renderWikilinksToDom,
-  formatTimelineTick,
   type TimelineEvent,
   type ParsedTimelineData,
   type TimelineConfig,
@@ -91,7 +85,7 @@ function ensureIsShownPolyfill() {
   }
 }
 
-export async function renderTimelineBlockAsync(
+async function renderTimelineBlockAsync(
   code: string,
   container: HTMLElement,
   ctx?: MarkdownPostProcessorContext,

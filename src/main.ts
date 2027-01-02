@@ -85,8 +85,7 @@ export default class ChartPlugin extends Plugin {
       }
 
       if (isScatter) {
-        const hasSeries = (Array.isArray(data.series) && data.series.length > 0) ||
-                          (Array.isArray(data.datasets) && data.datasets.length > 0);
+        const hasSeries = Array.isArray(data.series) && data.series.length > 0;
         const hasData = Array.isArray(data.data) && data.data.length > 0;
         if (!hasSeries && !hasData) {
           renderError('Scatter chart requires series or data', el);

@@ -65,37 +65,10 @@ export interface TrendlineConfig {
   fill?: string | boolean | null;
 }
 
-export interface CommonChartConfig {
-  title?: string;
-  subtitle?: string;
-  caption?: string;
-  legend: boolean;
-  isXLog: boolean;
-  isYLog: boolean;
-  xLabel: string | null;
-  yLabel: string | null;
-  xDomain?: unknown[];
-  yDomain?: unknown[];
-  xReverse?: boolean;
-  yReverse?: boolean;
-  xDisplay?: boolean;
-  yDisplay?: boolean;
-  beginAtZero?: boolean;
-  grid: boolean;
-  xGrid?: boolean;
-  yGrid?: boolean;
-  fill: boolean | string;
-  fillOpacity: number;
-  markLines: MarkLineConfig[];
-  trendline?: TrendlineConfig | boolean;
-  showLabels?: boolean | string[] | string;
-  labelFontSize?: number;
-}
-
 type ChartDsl = Record<string, unknown>;
 
 function asChartDsl(value: unknown): ChartDsl | null {
-  return value && typeof value === 'object' ? value as ChartDsl : null;
+  return isRecord(value) ? value : null;
 }
 
 /**
@@ -384,87 +357,5 @@ export function resolveAxisConfig(yaml: unknown, axis: 'x' | 'y') {
     reverse: Boolean(reverse),
     axis: display === false ? null : undefined,
     grid: Boolean(grid),
-  };
-}
-
-/**
- * Extracts and unifies common chart DSL configurations into a structured representation.
- */
-export function parseCommonChartConfig(yaml: unknown): CommonChartConfig {
-  const config = asChartDsl(yaml);
-  if (!config) {
-    return {
-      legend: true,
-      isXLog: false,
-      isYLog: false,
-      xLabel: null,
-      yLabel: null,
-      grid: true,
-      fill: false,
-      fillOpacity: 0.5,
-      markLines: [],
-    };
-  }
-
-  const title = typeof (config.title ?? config.chartTitle) === 'string'
-    ? (config.title ?? config.chartTitle) as string
-    : undefined;
-  const subtitle = typeof config.subtitle === 'string' ? config.subtitle : undefined;
-  const caption = typeof config.caption === 'string' ? config.caption : undefined;
-  const options = asChartDsl(config.options);
-
-  const legend =
-    config.legend !== undefined
-      ? Boolean(config.legend)
-      : options?.legend !== undefined
-      ? Boolean(options.legend)
-      : true;
-
-  const isXLog = isLogScale(yaml, 'x');
-  const isYLog = isLogScale(yaml, 'y');
-
-  const xCfg = resolveAxisConfig(yaml, 'x');
-  const yCfg = resolveAxisConfig(yaml, 'y');
-
-  const { fill, fillOpacity } = resolveFillConfig(yaml);
-  const markLines = extractMarkLines(yaml);
-
-  const trendline =
-    config.trendline ??
-    config.trending ??
-    config.trend ??
-    options?.trendline;
-  const trendlineConfig =
-    typeof trendline === 'boolean' || (trendline && typeof trendline === 'object')
-      ? trendline as TrendlineConfig | boolean
-      : undefined;
-
-  const { showLabels, fontSize: labelFontSize } = resolveLabelConfig(yaml);
-
-  return {
-    title,
-    subtitle,
-    caption,
-    legend,
-    isXLog,
-    isYLog,
-    xLabel: xCfg.label,
-    yLabel: yCfg.label,
-    xDomain: xCfg.domain,
-    yDomain: yCfg.domain,
-    xReverse: xCfg.reverse,
-    yReverse: yCfg.reverse,
-    xDisplay: xCfg.axis !== null,
-    yDisplay: yCfg.axis !== null,
-    beginAtZero: typeof config.beginAtZero === 'boolean' ? config.beginAtZero : undefined,
-    grid: config.grid !== false,
-    xGrid: xCfg.grid,
-    yGrid: yCfg.grid,
-    fill,
-    fillOpacity,
-    markLines,
-    trendline: trendlineConfig,
-    showLabels,
-    labelFontSize,
   };
 }

@@ -59,7 +59,6 @@ interface ChartYaml {
   subtitle?: string | number;
   caption?: string | number;
   grid?: boolean;
-  rMax?: number;
 }
 
 interface ChartDataPoint {

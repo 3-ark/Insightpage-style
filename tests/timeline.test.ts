@@ -122,7 +122,7 @@ void test('parseEventDate correctly normalizes dates, timestamps, strings and fa
 });
 
 void test('renderTimelineBlock correctly handles negative start and end date ranges', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
   (global as any).document = dom.window.document;
@@ -134,7 +134,7 @@ void test('renderTimelineBlock correctly handles negative start and end date ran
   const container = dom.window.document.getElementById('container') as HTMLElement;
   const code = '{{start:-2020-01-01, title:Project Alpha Launch, type:milestone, end:-2021-06-01, collection:[Design, Prototype, [[Render Test/example|example]]]}}';
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper');
@@ -149,39 +149,8 @@ void test('renderTimelineBlock correctly handles negative start and end date ran
   assert.ok(width > 0, 'Event bar width should be greater than 0 for negative year range');
 });
 
-void test('formatTimelineTick dynamically formats tick labels based on domain span and tick interval', async () => {
-  const { formatTimelineTick } = await import('../src/timelineRenderer');
-
-  const DAY_MS = 86400000;
-  const d = new Date('2020-05-15T10:30:00');
-
-  // Multi-year tick interval (e.g., 365 days): year only
-  assert.equal(formatTimelineTick(d, undefined, 365 * DAY_MS), '2020');
-
-  // Multi-year span for BC date
-  const bcDate = new Date(-200, 4, 15);
-  bcDate.setFullYear(-200);
-  assert.equal(formatTimelineTick(bcDate, undefined, 365 * DAY_MS), '200 BC');
-
-  // Monthly tick interval (~30-90 days): month and year
-  assert.equal(formatTimelineTick(d, undefined, 30 * DAY_MS), 'May 2020');
-
-  // Daily/weekly tick interval (1-28 days): month, day, and year
-  assert.equal(formatTimelineTick(d, undefined, 7 * DAY_MS), 'May 15, 2020');
-
-  // Sub-day tick interval (< 1 day): month, day, and time
-  assert.equal(formatTimelineTick(d, undefined, 0.25 * DAY_MS), 'May 15, 10:30');
-
-  // Fallback domain-based calculation when tickIntervalMs is omitted
-  const wideDomain: [Date, Date] = [new Date('2010-01-01'), new Date('2025-01-01')];
-  assert.equal(formatTimelineTick(d, wideDomain), '2020');
-
-  const shortDomain: [Date, Date] = [new Date('2020-05-01'), new Date('2020-05-30')];
-  assert.equal(formatTimelineTick(d, shortDomain), 'May 15, 2020');
-});
-
 void test('formatDisplayDate formats BC dates and years under 1000 with month and era', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
   (global as any).document = dom.window.document;
@@ -196,7 +165,7 @@ void test('formatDisplayDate formats BC dates and years under 1000 with month an
     },
   ]);
 
-  await renderTimelineBlockAsync(code, container);
+  await renderTimelineBlock(code, container);
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const wrapper = container.querySelector('.timeline-wrapper') as HTMLElement;
@@ -247,8 +216,8 @@ void test('mapRawRowsToTimelineData supports case-insensitive schema mapping fie
   assert.deepEqual(mapped.categories, ['GeoRegion', 'PeriodName']);
 });
 
-void test('renderTimelineBlockAsync resolves cross-note block IDs (NoteName#^blockId) and error states', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+void test('renderTimelineBlock resolves cross-note block IDs (NoteName#^blockId) and error states', async () => {
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
   (global as any).document = dom.window.document;
@@ -287,7 +256,7 @@ schemas = [
   end = "end"
 ]`;
 
-  await renderTimelineBlockAsync(code, container, {
+  await renderTimelineBlock(code, container, {
     sourcePath: 'main.md',
     docId: "",
     frontmatter: undefined,
@@ -458,8 +427,8 @@ void test('parseMarkdownTableRows correctly parses cells containing wikilinks wi
   assert.equal(rows[1].region, 'South Asia');
 });
 
-void test('renderTimelineBlockAsync loads data from table id and renders timeline SVG', async () => {
-  const { renderTimelineBlockAsync } = await import('../src/timelineRenderer');
+void test('renderTimelineBlock loads data from table id and renders timeline SVG', async () => {
+  const { renderTimelineBlock } = await import('../src/timelineRenderer');
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="container"></div></body></html>');
   (global as any).window = dom.window;
   (global as any).document = dom.window.document;
@@ -501,7 +470,7 @@ schemas = [
   categories = {"region", "timeline"}
 ]`;
 
-  await renderTimelineBlockAsync(code, container, {
+  await renderTimelineBlock(code, container, {
     sourcePath: 'note.md',
     docId: "",
     frontmatter: undefined,
@@ -702,21 +671,12 @@ void test('renderTimelineBlock displays error block on invalid data', async () =
   assert.match(errorDiv.textContent || '', /Unable to render timeline chart/);
 });
 
-void test('stripWikilinks and parseWikilinksToHtml process wikilinks correctly', async () => {
-  const { stripWikilinks, parseWikilinksToHtml } = await import('../src/timelineRenderer');
+void test('stripWikilinks removes wikilink syntax while preserving display text', async () => {
+  const { stripWikilinks } = await import('../src/timelineRenderer');
 
   assert.equal(stripWikilinks('[[Note Title]]'), 'Note Title');
   assert.equal(stripWikilinks('[[Note Target|Alias Display]]'), 'Alias Display');
   assert.equal(stripWikilinks('Event with [[Link A]] and [[Link B|Alias]]'), 'Event with Link A and Alias');
-
-  assert.equal(
-    parseWikilinksToHtml('[[Note Title]]'),
-    '<a class="internal-link" data-href="Note Title" href="Note Title" style="color: var(--link-color, #3b82f6); text-decoration: underline; cursor: pointer;">Note Title</a>'
-  );
-  assert.equal(
-    parseWikilinksToHtml('[[Note Target|Alias Display]]'),
-    '<a class="internal-link" data-href="Note Target" href="Note Target" style="color: var(--link-color, #3b82f6); text-decoration: underline; cursor: pointer;">Alias Display</a>'
-  );
 });
 
 void test('renderTimelineBlock tooltips update on mouse events, parse wikilinks, and support link clicks', async () => {

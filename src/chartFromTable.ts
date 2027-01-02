@@ -27,7 +27,7 @@ beginAtZero: true
 // Performance optimization: Hoist separator regex to avoid re-instantiating regexes in cell loops.
 const SEPARATOR_CELL_REGEX = /^[:\s-]*$/;
 
-export function parseMarkdownTable(tableString: string, layout: 'columns' | 'rows'): Record<string, Record<string, string>> {
+function parseMarkdownTable(tableString: string, layout: 'columns' | 'rows'): Record<string, Record<string, string>> {
     // Performance optimization: Iterate over raw lines directly in a single pass rather than chaining
     // .split().map().filter(). Use start/end cell index bounds to trim empty boundary cells without calling
     // .shift() (which triggers O(N) array element re-indexing) and evaluate isSeparator inline.
@@ -332,7 +332,7 @@ export function coerceTableRow(row: Record<string, unknown>): Record<string, unk
     });
 }
 
-export function parseHtmlTable(tableEl: HTMLTableElement): Record<string, string>[] {
+function parseHtmlTable(tableEl: HTMLTableElement): Record<string, string>[] {
     const headerCells = Array.from(tableEl.querySelectorAll('th'));
     let headers: string[] = [];
     let rowElements: HTMLTableRowElement[] = [];
