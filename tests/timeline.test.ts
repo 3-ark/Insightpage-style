@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import Module from 'node:module';
-import type { MarkdownRenderChild, MarkdownSectionInformation } from "obsidian";
+import type { MarkdownSectionInformation } from "obsidian";
 
 // Mock 'obsidian' module for Node runtime BEFORE loading chart modules
 const originalRequire = Reflect.get(Module.prototype, 'require');
 Module.prototype.require = function (id: string) {
   if (id === 'obsidian') {
     return {
-      parseYaml: (str: string) => null,
+      parseYaml: () => null,
       requestUrl: async () => ({ status: 200, text: '' }),
       MarkdownRenderChild: class {
         el: any;
@@ -260,10 +260,10 @@ schemas = [
     sourcePath: 'main.md',
     docId: "",
     frontmatter: undefined,
-    addChild: function (child: MarkdownRenderChild): void {
+    addChild: function (): void {
       throw new Error("Function not implemented.");
     },
-    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+    getSectionInfo: function (): MarkdownSectionInformation | null {
       throw new Error("Function not implemented.");
     }
   }, mockApp as any);
@@ -474,10 +474,10 @@ schemas = [
     sourcePath: 'note.md',
     docId: "",
     frontmatter: undefined,
-    addChild: function (child: MarkdownRenderChild): void {
+    addChild: function (): void {
       throw new Error("Function not implemented.");
     },
-    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+    getSectionInfo: function (): MarkdownSectionInformation | null {
       throw new Error("Function not implemented.");
     }
   }, mockApp as any);
@@ -716,10 +716,10 @@ void test('renderTimelineBlock tooltips update on mouse events, parse wikilinks,
     sourcePath: 'index.md',
     docId: "",
     frontmatter: undefined,
-    addChild: function (child: MarkdownRenderChild): void {
+    addChild: function (): void {
       throw new Error("Function not implemented.");
     },
-    getSectionInfo: function (el: HTMLElement): MarkdownSectionInformation | null {
+    getSectionInfo: function (): MarkdownSectionInformation | null {
       throw new Error("Function not implemented.");
     }
   }, mockApp as any);

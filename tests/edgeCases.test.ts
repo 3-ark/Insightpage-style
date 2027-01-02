@@ -81,7 +81,7 @@ Module.prototype.require = function (id: string) {
         onload() {}
         onunload() {}
       },
-      parseYaml: (str: string) => null,
+      parseYaml: () => null,
       requestUrl: async () => ({ status: 200, text: '' }),
     };
   }
