@@ -170,7 +170,7 @@ export async function renderMapBlock(
       ? !!createEl('canvas')?.getContext?.('2d')
       : typeof mapDiv.createEl === 'function'
       ? !!mapDiv.createEl('canvas')?.getContext?.('2d')
-      : !!createEl('canvas')?.getContext?.('2d'));
+      : !!document.createElement('canvas').getContext?.('2d'));
 
   let map: import('leaflet').Map;
   try {

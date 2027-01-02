@@ -2,7 +2,7 @@
   "extends": "@tsconfig/svelte/tsconfig.json",
 
   "include": ["src/**/*", "tests/**/*"],
-  "exclude": ["node_modules/*", "src/to-do/*"],
+  "exclude": ["node_modules/*"],
   "compilerOptions": {
     "types": ["node", "svelte"],
     "ignoreDeprecations": "6.0",

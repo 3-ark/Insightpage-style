@@ -46,7 +46,7 @@ function setHtmlSafely(targetEl: HTMLElement, rawHtml: string): void {
   }
 }
 
-export function bindPopoverToTrigger(triggerBtn: HTMLButtonElement, content: string, emoji: string) {
+export function bindPopoverToTrigger(triggerBtn: HTMLButtonElement, content: string) {
   let popoverEl: HTMLElement | null = null;
   let outsideClickListener: ((e: MouseEvent) => void) | null = null;
   let escKeyListener: ((e: KeyboardEvent) => void) | null = null;
@@ -164,10 +164,15 @@ export function bindPopoverToTrigger(triggerBtn: HTMLButtonElement, content: str
   });
 }
 
-export function findBalancedCmtMatches(
-  text: string
-): Array<{ fullMatch: string; rawContent: string; startIndex: number; endIndex: number }> {
-  const matches: Array<{ fullMatch: string; rawContent: string; startIndex: number; endIndex: number }> = [];
+interface BalancedCmtMatch {
+  fullMatch: string;
+  rawContent: string;
+  startIndex: number;
+  endIndex: number;
+}
+
+export function findBalancedCmtMatches(text: string): BalancedCmtMatch[] {
+  const matches: BalancedCmtMatch[] = [];
   if (!text || !text.includes('::cmt')) return matches;
 
   let searchIndex = 0;
@@ -231,6 +236,29 @@ export function findBalancedCmtMatches(
   return matches;
 }
 
+function createCommentFragment(
+  source: string,
+  matches: BalancedCmtMatch[],
+  appendUnmatched: (fragment: DocumentFragment, text: string) => void
+): DocumentFragment {
+  const fragment = createFragment();
+  let lastIdx = 0;
+
+  for (const match of matches) {
+    if (match.startIndex > lastIdx) {
+      appendUnmatched(fragment, source.slice(lastIdx, match.startIndex));
+    }
+    fragment.appendChild(createCommentElement(match.rawContent));
+    lastIdx = match.endIndex;
+  }
+
+  if (lastIdx < source.length) {
+    appendUnmatched(fragment, source.slice(lastIdx));
+  }
+
+  return fragment;
+}
+
 export function createCommentElement(rawContent: string): HTMLElement {
   const { emoji, content } = extractEmojiAndContent(rawContent);
 
@@ -277,7 +305,7 @@ export function createCommentElement(rawContent: string): HTMLElement {
   containerSpan.appendChild(screenSpan);
   wrapper.appendChild(containerSpan);
 
-  bindPopoverToTrigger(triggerBtn, content, emoji);
+  bindPopoverToTrigger(triggerBtn, content);
 
   return wrapper;
 }
@@ -409,19 +437,13 @@ export function processCommentCallouts(container: HTMLElement): void {
         const pNode = node.parentNode;
         if (!pNode) continue;
 
-        const fragment = createFragment();
-        let lastIdx = 0;
-        for (const m of matches) {
-          if (m.startIndex > lastIdx) {
-            fragment.appendChild(ownerDoc.createTextNode(text.slice(lastIdx, m.startIndex)));
+        const fragment = createCommentFragment(
+          text,
+          matches,
+          (targetFragment, unmatchedText) => {
+            targetFragment.appendChild(ownerDoc.createTextNode(unmatchedText));
           }
-          const commentEl = createCommentElement(m.rawContent);
-          fragment.appendChild(commentEl);
-          lastIdx = m.endIndex;
-        }
-        if (lastIdx < text.length) {
-          fragment.appendChild(ownerDoc.createTextNode(text.slice(lastIdx)));
-        }
+        );
         pNode.replaceChild(fragment, node);
       }
 
@@ -448,25 +470,16 @@ export function processCommentCallouts(container: HTMLElement): void {
           const htmlContent = parentEl.innerHTML;
           const matches = findBalancedCmtMatches(htmlContent);
           if (matches.length > 0) {
-            const fragment = createFragment();
-            let lastIdx = 0;
-            for (const m of matches) {
-              if (m.startIndex > lastIdx) {
-                const sliceFrag = parseSafeHtmlFragment(htmlContent.slice(lastIdx, m.startIndex), parentEl.ownerDocument);
+            const fragment = createCommentFragment(
+              htmlContent,
+              matches,
+              (targetFragment, unmatchedHtml) => {
+                const sliceFrag = parseSafeHtmlFragment(unmatchedHtml, parentEl.ownerDocument);
                 if (sliceFrag) {
-                  fragment.appendChild(sliceFrag);
+                  targetFragment.appendChild(sliceFrag);
                 }
               }
-              const commentEl = createCommentElement(m.rawContent);
-              fragment.appendChild(commentEl);
-              lastIdx = m.endIndex;
-            }
-            if (lastIdx < htmlContent.length) {
-              const sliceFrag = parseSafeHtmlFragment(htmlContent.slice(lastIdx), parentEl.ownerDocument);
-              if (sliceFrag) {
-                fragment.appendChild(sliceFrag);
-              }
-            }
+            );
             parentEl.replaceChildren(fragment);
           }
         }

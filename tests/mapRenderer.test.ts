@@ -138,6 +138,28 @@ tileServer: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'`;
   assert.ok(tilePane, 'Tile pane layer should be present');
 });
 
+void test('renderMapBlock falls back to document canvas detection without Obsidian DOM helpers', async () => {
+  const { renderMapBlock } = await import('../src/mapRenderer');
+  const dom = setupDom();
+  const container = dom.window.document.getElementById('container') as HTMLElement;
+  const originalCreateEl = (global as any).createEl;
+  const originalCreateDiv = (global as any).createDiv;
+
+  (global as any).createEl = undefined;
+  (global as any).createDiv = () => dom.window.document.createElement('div');
+  try {
+    await renderMapBlock('', container);
+  } finally {
+    (global as any).createEl = originalCreateEl;
+    (global as any).createDiv = originalCreateDiv;
+  }
+
+  const wrapper = container.querySelector('.leaflet-map-wrapper') as HTMLElement;
+  assert.ok(wrapper, 'Leaflet map wrapper should be present');
+  assert.equal('createEl' in wrapper, false);
+  assert.ok(container.querySelector('.leaflet-container'), 'Leaflet map should initialize');
+});
+
 void test('renderMapBlock supports markers with popups, tooltips, and custom colors', async () => {
   const { renderMapBlock } = await import('../src/mapRenderer');
   const dom = setupDom();
