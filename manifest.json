@@ -1,9 +1,9 @@
 {
     "id": "insightpage-style",
     "name": "insightpage-style",
-    "version": "1.4.4",
+    "version": "1.5.0",
     "minAppVersion": "1.13.1",
-    "description": "A renderer for interactive charts, sheet music, timelines, maps, and popover comments",
+    "description": "A renderer for interactive charts, sheet music, timelines, maps, and popover comments.",
     "author": "3-ark",
     "authorUrl": "https://github.com/3-ark",
     "isDesktopOnly": false

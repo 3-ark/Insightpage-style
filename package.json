@@ -1,6 +1,6 @@
 {
     "name": "insightpage-style",
-    "version": "1.4.4",
+    "version": "1.5.0",
     "description": "Render interactive charts, sheet music, timelines, maps, and popover comments from Markdown in Obsidian.",
     "main": "main.js",
     "scripts": {
