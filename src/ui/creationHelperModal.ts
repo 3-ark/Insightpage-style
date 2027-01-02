@@ -1,6 +1,6 @@
 import { App, MarkdownView, Modal } from "obsidian";
 import type Renderer from "../chartRenderer"
-import type { ChartPluginSettings } from "../constants/settingsConstants";
+import { getPrimaryChartLanguage, type ChartPluginSettings } from "../constants/settingsConstants";
 
 interface SvelteRuntime {
 	mount(component: unknown, options: { target: HTMLElement; props: Record<string, unknown> }): unknown;
@@ -61,6 +61,7 @@ export class CreationHelperModal extends Modal {
 				props: {
 					editor: view.editor,
 					renderer,
+					chartLanguage: getPrimaryChartLanguage(this.settings),
 					onclose: () => this.close()
 				}
 			});

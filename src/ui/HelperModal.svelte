@@ -8,10 +8,12 @@
   let {
     editor,
     renderer,
+    chartLanguage = "chart",
     onclose,
   }: {
     editor: Editor;
     renderer: Renderer;
+    chartLanguage?: string;
     onclose?: () => void;
   } = $props();
 
@@ -69,7 +71,7 @@ bestFitNumber: ${bestFitNumber}`);
     let cursor = doc.getCursor();
     if (previewElement) previewElement.empty();
 
-    doc.replaceRange("```chart\n" + chart + "\n```", cursor);
+    doc.replaceRange("```" + chartLanguage + "\n" + chart + "\n```", cursor);
     onclose?.();
   }
 </script>

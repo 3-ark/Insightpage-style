@@ -16,9 +16,12 @@ import type Renderer from './chartRenderer';
 import { getPlot, getD3, setPlot, setD3 } from './charts/plotInstance';
 import type {
   ChartPluginSettings,
+  CodeBlockProcessorKey,
 } from './constants/settingsConstants';
 import {
   DEFAULT_SETTINGS,
+  getPrimaryChartLanguage,
+  normalizeCodeBlockLanguages,
 } from './constants/settingsConstants';
 import { renderError } from 'src/util';
 import { processCommentCallouts } from 'src/commentCallout';
@@ -171,7 +174,14 @@ export default class ChartPlugin extends Plugin {
 
   async loadSettings() {
     const loadedData = (await this.loadData()) as Partial<ChartPluginSettings> | null;
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, loadedData);
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...loadedData,
+      colors: Array.isArray(loadedData?.colors)
+        ? [...loadedData.colors]
+        : [...DEFAULT_SETTINGS.colors],
+      codeBlockLanguages: normalizeCodeBlockLanguages(loadedData?.codeBlockLanguages),
+    };
   }
 
   async saveSettings() {
@@ -215,31 +225,20 @@ export default class ChartPlugin extends Plugin {
     });
     this.registerEditorExtension(subscriptSuperscriptEditorExtension);
 
-    this.registerMarkdownCodeBlockProcessor('chart', this.postprocessor);
-    this.registerMarkdownCodeBlockProcessor('scatter', this.postprocessor);
-    this.registerMarkdownCodeBlockProcessor('scatterplot', this.postprocessor);
-
-    this.registerMarkdownCodeBlockProcessor(
-      'advanced-chart',
-      async (data: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-        const renderer = await this.getRenderer();
-        try {
-          const parsed = JSON.parse(data) as unknown;
-          await renderer.renderRaw(parsed, el, ctx?.sourcePath ?? '');
-        } catch {
-          await renderer.renderRaw(data, el, ctx?.sourcePath ?? '');
-        }
+    const renderAdvancedChart = async (data: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      const renderer = await this.getRenderer();
+      try {
+        const parsed = JSON.parse(data) as unknown;
+        await renderer.renderRaw(parsed, el, ctx?.sourcePath ?? '');
+      } catch {
+        await renderer.renderRaw(data, el, ctx?.sourcePath ?? '');
       }
-    );
+    };
 
     const renderJsChart = async (code: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
       const renderer = await this.getRenderer();
       await renderer.renderPlotJs(code, el, ctx);
     };
-
-    this.registerMarkdownCodeBlockProcessor('plot', renderJsChart);
-    this.registerMarkdownCodeBlockProcessor('observable', renderJsChart);
-    this.registerMarkdownCodeBlockProcessor('observableplot', renderJsChart);
 
     const renderAbc = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
       let disposed = false;
@@ -263,24 +262,41 @@ export default class ChartPlugin extends Plugin {
         cleanupAbc = cleanup;
       }
     };
-    this.registerMarkdownCodeBlockProcessor('abc', renderAbc);
-    this.registerMarkdownCodeBlockProcessor('abcjs', renderAbc);
 
     const renderMap = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
       const { renderMapBlock } = await import('./mapRenderer');
       await renderMapBlock(source, el, ctx);
     };
-    this.registerMarkdownCodeBlockProcessor('map', renderMap);
-    this.registerMarkdownCodeBlockProcessor('leaflet', renderMap);
 
     const renderTimeline = async (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
       const { renderTimelineBlock, setTimelineYamlParser } = await import('./timelineRenderer');
       setTimelineYamlParser(parseYaml);
       return await renderTimelineBlock(source, el, ctx, this.app);
     };
-    this.registerMarkdownCodeBlockProcessor('timeline', renderTimeline);
-    this.registerMarkdownCodeBlockProcessor('timeline-chart', renderTimeline);
-    this.registerMarkdownCodeBlockProcessor('event-timeline', renderTimeline);
+
+    const registeredLanguages = new Set<string>();
+    const registerFor = (
+      key: CodeBlockProcessorKey,
+      handler: (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => Promise<void> | void
+    ) => {
+      for (const language of this.settings.codeBlockLanguages[key]) {
+        if (registeredLanguages.has(language)) {
+          console.warn(
+            `InsightPage Style: duplicate code block language "${language}" configured for "${key}" was skipped.`
+          );
+          continue;
+        }
+        registeredLanguages.add(language);
+        this.registerMarkdownCodeBlockProcessor(language, handler);
+      }
+    };
+
+    registerFor('chart', this.postprocessor);
+    registerFor('advancedChart', renderAdvancedChart);
+    registerFor('plot', renderJsChart);
+    registerFor('abc', renderAbc);
+    registerFor('map', renderMap);
+    registerFor('timeline', renderTimeline);
 
     const openCreationHelperModal = async (view: MarkdownView): Promise<void> => {
       const [{ CreationHelperModal }, renderer] = await Promise.all([
@@ -335,8 +351,9 @@ export default class ChartPlugin extends Plugin {
             selection.split('|').length >= 2
           ) {
             if (!checking) {
+              const chartLanguage = getPrimaryChartLanguage(this.settings);
               void import('./chartFromTable').then(({ chartFromTable }) =>
-                chartFromTable(editor, 'columns')
+                chartFromTable(editor, 'columns', chartLanguage)
               );
             }
             return true;
@@ -359,8 +376,9 @@ export default class ChartPlugin extends Plugin {
             editor.getSelection().split('|').length >= 2
           ) {
             if (!checking) {
+              const chartLanguage = getPrimaryChartLanguage(this.settings);
               void import('./chartFromTable').then(({ chartFromTable }) =>
-                chartFromTable(editor, 'rows')
+                chartFromTable(editor, 'rows', chartLanguage)
               );
             }
             return true;

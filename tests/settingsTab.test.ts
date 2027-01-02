@@ -90,6 +90,32 @@ class MockSetting {
     return this;
   }
 
+  addText(cb: (text: any) => void) {
+    const inputEl = this.controlEl.createEl('input');
+    inputEl.type = 'text';
+    let onChangeFn: ((val: string) => void | Promise<void>) | null = null;
+    const text = {
+      inputEl,
+      setPlaceholder: (placeholder: string) => {
+        inputEl.placeholder = placeholder;
+        return text;
+      },
+      setValue: (value: string) => {
+        inputEl.value = value;
+        return text;
+      },
+      onChange: (fn: (val: string) => void | Promise<void>) => {
+        onChangeFn = fn;
+        inputEl.addEventListener('input', () => {
+          void onChangeFn?.(inputEl.value);
+        });
+        return text;
+      },
+    };
+    cb(text);
+    return this;
+  }
+
   addExtraButton(cb: (btn: any) => void) {
     const btnEl = this.controlEl.createEl('div', { cls: 'clickable-icon extra-setting-button' });
     const btn = {
@@ -195,7 +221,7 @@ void test('ChartSettingTab implements getSettingDefinitions() declarative API', 
 
   const defs = tab.getSettingDefinitions();
   assert.ok(Array.isArray(defs), 'Definitions should be an array');
-  assert.equal(defs.length, 3, 'Should include contextMenu, themeable, and colors group');
+  assert.equal(defs.length, 4, 'Should include contextMenu, themeable, colors group, and code block languages group');
 
   // Verify getControlValue and setControlValue
   assert.equal(tab.getControlValue('contextMenu'), true);
@@ -207,7 +233,108 @@ void test('ChartSettingTab implements getSettingDefinitions() declarative API', 
   // When themeable is true, colors group is omitted from definitions
   mockPlugin.settings.themeable = true;
   const defsThemeable = tab.getSettingDefinitions();
-  assert.equal(defsThemeable.length, 2, 'Should only include contextMenu and themeable');
+  assert.equal(defsThemeable.length, 3, 'Should only include contextMenu, themeable, and code block languages group');
   await tab.setControlValue('themeable', false);
   assert.equal((tab as any).updateCount, 1, 'Changing themeable should refresh with update()');
+});
+
+void test('code block language helpers parse, normalize, format, and resolve defaults', async () => {
+  const {
+    DEFAULT_CODE_BLOCK_LANGUAGES,
+    cloneDefaultCodeBlockLanguages,
+    formatCodeBlockLanguageList,
+    getPrimaryChartLanguage,
+    normalizeCodeBlockLanguages,
+    parseCodeBlockLanguageList,
+  } = await import('../src/constants/settingsConstants');
+
+  assert.deepEqual(
+    parseCodeBlockLanguageList(' Plot , observable, PLOT, , my-plot '),
+    ['plot', 'observable', 'my-plot'],
+  );
+  assert.deepEqual(parseCodeBlockLanguageList('   ,  '), []);
+  assert.equal(formatCodeBlockLanguageList(['map', 'leaflet']), 'map, leaflet');
+
+  // Missing or invalid config falls back to defaults
+  assert.deepEqual(normalizeCodeBlockLanguages(undefined), DEFAULT_CODE_BLOCK_LANGUAGES);
+  assert.deepEqual(normalizeCodeBlockLanguages(null), DEFAULT_CODE_BLOCK_LANGUAGES);
+
+  // Partial config preserves overrides (including intentional empty array) and defaults for missing keys
+  const normalized = normalizeCodeBlockLanguages({
+    plot: ['my-plot', '  OBS '],
+    map: 'maps, geo',
+    abc: [],
+    timeline: 123,
+  });
+  assert.deepEqual(normalized.plot, ['my-plot', 'obs']);
+  assert.deepEqual(normalized.map, ['maps', 'geo']);
+  assert.deepEqual(normalized.abc, []);
+  assert.deepEqual(normalized.timeline, DEFAULT_CODE_BLOCK_LANGUAGES.timeline);
+  assert.deepEqual(normalized.chart, DEFAULT_CODE_BLOCK_LANGUAGES.chart);
+
+  // Cloned defaults are isolated from mutation
+  const cloned = cloneDefaultCodeBlockLanguages();
+  cloned.plot.push('custom');
+  assert.equal(DEFAULT_CODE_BLOCK_LANGUAGES.plot.includes('custom'), false);
+
+  assert.equal(getPrimaryChartLanguage({ codeBlockLanguages: normalized }), 'chart');
+  normalized.chart = ['graph', 'scatter'];
+  assert.equal(getPrimaryChartLanguage({ codeBlockLanguages: normalized }), 'graph');
+  normalized.chart = [];
+  assert.equal(getPrimaryChartLanguage({ codeBlockLanguages: normalized }), 'chart');
+});
+
+void test('ChartSettingTab edits and resets code block languages without refreshing while typing', async () => {
+  const { ChartSettingTab } = await import('../src/ui/settingsTab');
+  const { DEFAULT_CODE_BLOCK_LANGUAGES, cloneDefaultCodeBlockLanguages } = await import(
+    '../src/constants/settingsConstants'
+  );
+
+  let saveCount = 0;
+  const mockPlugin: any = {
+    settings: {
+      contextMenu: true,
+      themeable: false,
+      colors: ['#ff0000'],
+      codeBlockLanguages: cloneDefaultCodeBlockLanguages(),
+    },
+    saveSettings: async () => {
+      saveCount++;
+    },
+  };
+
+  const tab = new ChartSettingTab({} as any, mockPlugin);
+  const definitions = tab.getSettingDefinitions();
+  const langGroup = definitions.find(
+    (d) => 'type' in d && d.type === 'group' && d.heading === 'Code block languages',
+  );
+  assert.ok(langGroup && 'items' in langGroup && langGroup.items, 'Should define Code block languages group');
+  assert.equal(langGroup.items.length, 6, 'Should define all 6 code block language categories');
+
+  const plotItem = langGroup.items.find((item) => 'id' in item && item.id === 'code-block-language-plot');
+  assert.ok(plotItem && 'render' in plotItem && plotItem.render, 'Should define Observable Plot setting item');
+
+  const setting = new MockSetting(tab.containerEl);
+  plotItem.render(setting as any, {} as any);
+
+  const input = setting.controlEl.querySelector('input');
+  assert.ok(input, 'Should render a text input');
+  assert.equal(input.value, 'plot, observable, observableplot');
+
+  input.value = 'my-plot, obs, MY-PLOT';
+  input.dispatchEvent(new dom.window.Event('input'));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  assert.deepEqual(mockPlugin.settings.codeBlockLanguages.plot, ['my-plot', 'obs']);
+  assert.equal(saveCount, 1);
+  assert.equal((tab as any).updateCount, 0, 'Typing in language input should not refresh tab');
+
+  const resetBtn = setting.controlEl.querySelector('.extra-setting-button');
+  assert.ok(resetBtn, 'Should render a reset button');
+  resetBtn.dispatchEvent(new dom.window.Event('click'));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  assert.deepEqual(mockPlugin.settings.codeBlockLanguages.plot, DEFAULT_CODE_BLOCK_LANGUAGES.plot);
+  assert.equal(saveCount, 2);
+  assert.equal((tab as any).updateCount, 1, 'Resetting language input should refresh tab');
 });

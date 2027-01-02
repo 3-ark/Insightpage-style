@@ -1,5 +1,9 @@
 import {
+  DEFAULT_CODE_BLOCK_LANGUAGES,
   DEFAULT_SETTINGS,
+  formatCodeBlockLanguageList,
+  parseCodeBlockLanguageList,
+  type CodeBlockProcessorKey,
 } from './../constants/settingsConstants';
 import {
   App,
@@ -43,6 +47,45 @@ function getPicker(): Promise<VanillaPickerConstructor> {
   }
   return Promise.resolve(_Picker);
 }
+
+interface CodeBlockLanguageFieldConfig {
+  key: CodeBlockProcessorKey;
+  name: string;
+  desc: string;
+}
+
+const CODE_BLOCK_LANGUAGE_FIELDS: readonly CodeBlockLanguageFieldConfig[] = [
+  {
+    key: 'chart',
+    name: 'YAML charts',
+    desc: `Languages for YAML chart blocks. The first entry is also used when inserting charts. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.chart)}.`,
+  },
+  {
+    key: 'advancedChart',
+    name: 'Advanced charts',
+    desc: `Languages for JSON/raw chart blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.advancedChart)}.`,
+  },
+  {
+    key: 'plot',
+    name: 'Observable Plot',
+    desc: `Languages for JavaScript Observable Plot blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.plot)}.`,
+  },
+  {
+    key: 'abc',
+    name: 'ABC sheet music',
+    desc: `Languages for ABC notation blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.abc)}.`,
+  },
+  {
+    key: 'map',
+    name: 'Maps',
+    desc: `Languages for interactive Leaflet map blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.map)}.`,
+  },
+  {
+    key: 'timeline',
+    name: 'Timelines',
+    desc: `Languages for timeline blocks. Default: ${formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES.timeline)}.`,
+  },
+];
 
 export class ChartSettingTab extends PluginSettingTab {
   plugin: ChartPlugin;
@@ -166,6 +209,47 @@ export class ChartSettingTab extends PluginSettingTab {
         items: colorItems,
       });
     }
+
+    const languageItems: SettingGroupItem[] = CODE_BLOCK_LANGUAGE_FIELDS.map((field) => ({
+      id: `code-block-language-${field.key}`,
+      name: field.name,
+      desc: field.desc,
+      render: (setting: Setting) => {
+        const current = this.plugin.settings.codeBlockLanguages?.[field.key]
+          ?? DEFAULT_CODE_BLOCK_LANGUAGES[field.key];
+        const placeholder = formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES[field.key]);
+
+        setting.addText((text) => {
+          text
+            .setPlaceholder(placeholder)
+            .setValue(formatCodeBlockLanguageList(current))
+            .onChange(async (value) => {
+              this.plugin.settings.codeBlockLanguages[field.key] = parseCodeBlockLanguageList(value);
+              await this.plugin.saveSettings();
+            });
+        });
+
+        setting.addExtraButton((btn) => {
+          btn
+            .setIcon('reset')
+            .setTooltip('Reset to default')
+            .onClick(async () => {
+              this.plugin.settings.codeBlockLanguages[field.key] = [
+                ...DEFAULT_CODE_BLOCK_LANGUAGES[field.key],
+              ];
+              await this.plugin.saveSettings();
+              this.refreshTab();
+            });
+        });
+      },
+    }));
+
+    definitions.push({
+      type: 'group',
+      heading: 'Code block languages',
+      desc: 'Customize the fenced code block language names handled by each renderer. Enter comma-separated names (case-insensitive) or leave a field empty to disable it. Changes take effect after reloading the plugin or Obsidian.',
+      items: languageItems,
+    });
 
     return definitions;
   }

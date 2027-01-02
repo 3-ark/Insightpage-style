@@ -3,10 +3,14 @@ import { Notice } from 'obsidian';
 import type { DataField } from 'src/constants/settingsConstants';
 import { splitMarkdownTableRow, parseMarkdownTableRows } from './lib/tableParser';
 
-export async function chartFromTable(editor: Editor, layout: 'columns' | 'rows'): Promise<void> {
+export async function chartFromTable(
+    editor: Editor,
+    layout: 'columns' | 'rows',
+    language = 'chart'
+): Promise<void> {
     const {labels, dataFields} = await generateTableData(editor.getSelection(), layout);
     const labelsStr = Array.isArray(labels) ? labels.join(', ') : String(labels);
-    const chart = `\`\`\`chart
+    const chart = `\`\`\`${language}
 type: bar
 labels: [${labelsStr}]
 series:
