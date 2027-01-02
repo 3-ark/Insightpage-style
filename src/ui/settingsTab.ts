@@ -97,7 +97,7 @@ const CODE_BLOCK_LANGUAGE_LABELS: Record<CodeBlockProcessorKey, string> = CODE_B
 
 export class ChartSettingTab extends PluginSettingTab {
   plugin: ChartPlugin;
-  private pendingLanguageSaves = new Map<CodeBlockProcessorKey, ReturnType<typeof setTimeout>>();
+  private pendingLanguageSaves = new Map<CodeBlockProcessorKey, number>();
   private duplicateWarningEl: HTMLElement | null = null;
 
   constructor(app: App, plugin: ChartPlugin) {
@@ -112,7 +112,7 @@ export class ChartSettingTab extends PluginSettingTab {
   override hide(): void {
     if (this.pendingLanguageSaves.size > 0) {
       for (const timer of this.pendingLanguageSaves.values()) {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
       }
       this.pendingLanguageSaves.clear();
       void this.plugin.saveSettings();
@@ -148,9 +148,9 @@ export class ChartSettingTab extends PluginSettingTab {
   private scheduleLanguageSave(key: CodeBlockProcessorKey): void {
     const existing = this.pendingLanguageSaves.get(key);
     if (existing !== undefined) {
-      clearTimeout(existing);
+      window.clearTimeout(existing);
     }
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       this.pendingLanguageSaves.delete(key);
       void this.plugin.saveSettings();
     }, LANGUAGE_SAVE_DEBOUNCE_MS);
@@ -160,7 +160,7 @@ export class ChartSettingTab extends PluginSettingTab {
   private cancelLanguageSave(key: CodeBlockProcessorKey): void {
     const existing = this.pendingLanguageSaves.get(key);
     if (existing !== undefined) {
-      clearTimeout(existing);
+      window.clearTimeout(existing);
       this.pendingLanguageSaves.delete(key);
     }
   }

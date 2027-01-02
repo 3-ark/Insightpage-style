@@ -151,12 +151,12 @@ export async function renderMapBlock(
   // Fallback center if none provided
   const initialCenter = centerCoords || [0, 0];
 
-  const supportsCanvas = typeof document !== 'undefined' &&
-    (typeof createEl === 'function'
-      ? !!createEl('canvas')?.getContext?.('2d')
-      : typeof mapDiv.createEl === 'function'
-      ? !!mapDiv.createEl('canvas')?.getContext?.('2d')
-      : !!document.createElement('canvas').getContext?.('2d'));
+  const canvas = typeof mapDiv.createEl === 'function'
+    ? mapDiv.createEl('canvas')
+    : typeof createEl === 'function'
+      ? createEl('canvas')
+      : null;
+  const supportsCanvas = !!canvas?.getContext?.('2d');
 
   let map: import('leaflet').Map;
   try {

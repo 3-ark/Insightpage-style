@@ -32,7 +32,7 @@ export class CreationHelperModal extends Modal {
 				import('./HelperModal.svelte'),
 			]);
 			if (openGeneration !== this.openGeneration) return;
-			this.svelteRuntime = svelte as SvelteRuntime;
+			this.svelteRuntime = svelte;
 			this.component = svelte.mount(HelperModal, {
 				target: contentEl,
 				props: {

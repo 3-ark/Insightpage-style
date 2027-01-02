@@ -138,7 +138,7 @@ tileServer: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'`;
   assert.ok(tilePane, 'Tile pane layer should be present');
 });
 
-void test('renderMapBlock falls back to document canvas detection without Obsidian DOM helpers', async () => {
+void test('renderMapBlock initializes without Obsidian DOM helpers', async () => {
   const { renderMapBlock } = await import('../src/mapRenderer');
   const dom = setupDom();
   const container = dom.window.document.getElementById('container') as HTMLElement;

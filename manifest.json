@@ -3,7 +3,7 @@
     "name": "insightpage-style",
     "version": "1.4.4",
     "minAppVersion": "1.13.1",
-    "description": "Render interactive charts, sheet music, timelines, maps, and popover comments from Markdown in Obsidian.",
+    "description": "A renderer for interactive charts, sheet music, timelines, maps, and popover comments",
     "author": "3-ark",
     "authorUrl": "https://github.com/3-ark",
     "isDesktopOnly": false
