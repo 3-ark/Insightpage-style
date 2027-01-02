@@ -1,8 +1,11 @@
 import {
   DEFAULT_CODE_BLOCK_LANGUAGES,
   DEFAULT_SETTINGS,
+  findDuplicateCodeBlockLanguages,
   formatCodeBlockLanguageList,
+  normalizeCodeBlockLanguages,
   parseCodeBlockLanguageList,
+  type CodeBlockLanguagesSettings,
   type CodeBlockProcessorKey,
 } from './../constants/settingsConstants';
 import {
@@ -82,8 +85,20 @@ const CODE_BLOCK_LANGUAGE_FIELDS: readonly CodeBlockLanguageFieldConfig[] = [
   },
 ];
 
+const LANGUAGE_SAVE_DEBOUNCE_MS = 250;
+
+const CODE_BLOCK_LANGUAGE_LABELS: Record<CodeBlockProcessorKey, string> = CODE_BLOCK_LANGUAGE_FIELDS.reduce(
+  (acc, field) => {
+    acc[field.key] = field.name;
+    return acc;
+  },
+  {} as Record<CodeBlockProcessorKey, string>,
+);
+
 export class ChartSettingTab extends PluginSettingTab {
   plugin: ChartPlugin;
+  private pendingLanguageSaves = new Map<CodeBlockProcessorKey, ReturnType<typeof setTimeout>>();
+  private duplicateWarningEl: HTMLElement | null = null;
 
   constructor(app: App, plugin: ChartPlugin) {
     super(app, plugin);
@@ -92,6 +107,62 @@ export class ChartSettingTab extends PluginSettingTab {
 
   refreshTab(): void {
     this.update();
+  }
+
+  override hide(): void {
+    if (this.pendingLanguageSaves.size > 0) {
+      for (const timer of this.pendingLanguageSaves.values()) {
+        clearTimeout(timer);
+      }
+      this.pendingLanguageSaves.clear();
+      void this.plugin.saveSettings();
+    }
+    super.hide?.();
+  }
+
+  private ensureCodeBlockLanguages(): CodeBlockLanguagesSettings {
+    if (!this.plugin.settings.codeBlockLanguages) {
+      this.plugin.settings.codeBlockLanguages = normalizeCodeBlockLanguages(undefined);
+    }
+    return this.plugin.settings.codeBlockLanguages;
+  }
+
+  private updateDuplicateWarning(): void {
+    if (!this.duplicateWarningEl) return;
+    const duplicates = findDuplicateCodeBlockLanguages(this.ensureCodeBlockLanguages());
+    if (duplicates.length === 0) {
+      this.duplicateWarningEl.textContent = '';
+      this.duplicateWarningEl.hidden = true;
+      return;
+    }
+    const summary = duplicates
+      .map(({ language, keys }) => {
+        const labels = keys.map((k) => CODE_BLOCK_LANGUAGE_LABELS[k]).join(', ');
+        return `"${language}" (${labels})`;
+      })
+      .join('; ');
+    this.duplicateWarningEl.textContent = `Duplicate code block languages detected: ${summary}. Only the first category will handle each duplicate.`;
+    this.duplicateWarningEl.hidden = false;
+  }
+
+  private scheduleLanguageSave(key: CodeBlockProcessorKey): void {
+    const existing = this.pendingLanguageSaves.get(key);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+    }
+    const timer = setTimeout(() => {
+      this.pendingLanguageSaves.delete(key);
+      void this.plugin.saveSettings();
+    }, LANGUAGE_SAVE_DEBOUNCE_MS);
+    this.pendingLanguageSaves.set(key, timer);
+  }
+
+  private cancelLanguageSave(key: CodeBlockProcessorKey): void {
+    const existing = this.pendingLanguageSaves.get(key);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      this.pendingLanguageSaves.delete(key);
+    }
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
@@ -210,7 +281,7 @@ export class ChartSettingTab extends PluginSettingTab {
       name: field.name,
       desc: field.desc,
       render: (setting: Setting) => {
-        const current = this.plugin.settings.codeBlockLanguages?.[field.key]
+        const current = this.ensureCodeBlockLanguages()[field.key]
           ?? DEFAULT_CODE_BLOCK_LANGUAGES[field.key];
         const placeholder = formatCodeBlockLanguageList(DEFAULT_CODE_BLOCK_LANGUAGES[field.key]);
 
@@ -218,9 +289,10 @@ export class ChartSettingTab extends PluginSettingTab {
           text
             .setPlaceholder(placeholder)
             .setValue(formatCodeBlockLanguageList(current))
-            .onChange(async (value) => {
-              this.plugin.settings.codeBlockLanguages[field.key] = parseCodeBlockLanguageList(value);
-              await this.plugin.saveSettings();
+            .onChange((value) => {
+              this.ensureCodeBlockLanguages()[field.key] = parseCodeBlockLanguageList(value);
+              this.updateDuplicateWarning();
+              this.scheduleLanguageSave(field.key);
             });
         });
 
@@ -229,9 +301,11 @@ export class ChartSettingTab extends PluginSettingTab {
             .setIcon('reset')
             .setTooltip('Reset to default')
             .onClick(async () => {
-              this.plugin.settings.codeBlockLanguages[field.key] = [
+              this.cancelLanguageSave(field.key);
+              this.ensureCodeBlockLanguages()[field.key] = [
                 ...DEFAULT_CODE_BLOCK_LANGUAGES[field.key],
               ];
+              this.updateDuplicateWarning();
               await this.plugin.saveSettings();
               this.refreshTab();
             });
@@ -239,10 +313,22 @@ export class ChartSettingTab extends PluginSettingTab {
       },
     }));
 
+    const langDescFrag = createFragment();
+    langDescFrag.createEl('p', {
+      cls: 'setting-item-description',
+      text: 'Customize the fenced code block language names handled by each renderer. Enter comma-separated names (case-insensitive) or leave a field empty to disable it. Changes take effect after reloading the plugin or Obsidian.',
+    });
+    const warningEl = langDescFrag.createEl('p', {
+      cls: 'setting-item-description insightpage-settings-warning',
+    });
+    warningEl.hidden = true;
+    this.duplicateWarningEl = warningEl;
+    this.updateDuplicateWarning();
+
     definitions.push({
       type: 'group',
       heading: 'Code block languages',
-      desc: 'Customize the fenced code block language names handled by each renderer. Enter comma-separated names (case-insensitive) or leave a field empty to disable it. Changes take effect after reloading the plugin or Obsidian.',
+      desc: langDescFrag,
       items: languageItems,
     });
 

@@ -40,16 +40,21 @@ export function cloneDefaultCodeBlockLanguages(): CodeBlockLanguagesSettings {
     };
 }
 
-export function parseCodeBlockLanguageList(raw: string): string[] {
+function normalizeLanguageEntries(entries: readonly unknown[]): string[] {
     const seen = new Set<string>();
     const result: string[] = [];
-    for (const part of raw.split(',')) {
-        const lang = part.trim().toLowerCase();
+    for (const entry of entries) {
+        if (typeof entry !== 'string') continue;
+        const lang = entry.trim().toLowerCase();
         if (!lang || seen.has(lang)) continue;
         seen.add(lang);
         result.push(lang);
     }
     return result;
+}
+
+export function parseCodeBlockLanguageList(raw: string): string[] {
+    return normalizeLanguageEntries(raw.split(','));
 }
 
 export function formatCodeBlockLanguageList(languages: readonly string[]): string {
@@ -65,21 +70,40 @@ export function normalizeCodeBlockLanguages(raw: unknown): CodeBlockLanguagesSet
     for (const key of CODE_BLOCK_PROCESSOR_KEYS) {
         const value = record[key];
         if (Array.isArray(value)) {
-            const seen = new Set<string>();
-            const normalized: string[] = [];
-            for (const entry of value) {
-                if (typeof entry !== 'string') continue;
-                const lang = entry.trim().toLowerCase();
-                if (!lang || seen.has(lang)) continue;
-                seen.add(lang);
-                normalized.push(lang);
-            }
-            defaults[key] = normalized;
+            defaults[key] = normalizeLanguageEntries(value);
         } else if (typeof value === 'string') {
             defaults[key] = parseCodeBlockLanguageList(value);
         }
     }
     return defaults;
+}
+
+export interface DuplicateCodeBlockLanguage {
+    language: string;
+    keys: CodeBlockProcessorKey[];
+}
+
+export function findDuplicateCodeBlockLanguages(
+    languages: CodeBlockLanguagesSettings,
+): DuplicateCodeBlockLanguage[] {
+    const owners = new Map<string, CodeBlockProcessorKey[]>();
+    for (const key of CODE_BLOCK_PROCESSOR_KEYS) {
+        for (const lang of languages[key]) {
+            const list = owners.get(lang);
+            if (list) {
+                if (!list.includes(key)) list.push(key);
+            } else {
+                owners.set(lang, [key]);
+            }
+        }
+    }
+    const duplicates: DuplicateCodeBlockLanguage[] = [];
+    for (const [language, keys] of owners) {
+        if (keys.length > 1) {
+            duplicates.push({ language, keys });
+        }
+    }
+    return duplicates;
 }
 
 export function getPrimaryChartLanguage(settings: Pick<ChartPluginSettings, 'codeBlockLanguages'>): string {

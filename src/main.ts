@@ -267,8 +267,15 @@ export default class ChartPlugin extends Plugin {
     const registeredLanguages = new Set<string>();
     const registerFor = (
       key: CodeBlockProcessorKey,
-      handler: (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => Promise<void> | void
+      handler: (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => Promise<void> | void,
+      blockClasses: readonly string[] = []
     ) => {
+      const wrappedHandler = blockClasses.length > 0
+        ? (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+            el.classList.add(...blockClasses);
+            return handler(source, el, ctx);
+          }
+        : handler;
       for (const language of this.settings.codeBlockLanguages[key]) {
         if (registeredLanguages.has(language)) {
           console.warn(
@@ -277,12 +284,12 @@ export default class ChartPlugin extends Plugin {
           continue;
         }
         registeredLanguages.add(language);
-        this.registerMarkdownCodeBlockProcessor(language, handler);
+        this.registerMarkdownCodeBlockProcessor(language, wrappedHandler);
       }
     };
 
-    registerFor('chart', this.postprocessor);
-    registerFor('plot', renderJsChart);
+    registerFor('chart', this.postprocessor, ['insightpage-plot-block', 'insightpage-chart-block']);
+    registerFor('plot', renderJsChart, ['insightpage-plot-block']);
     registerFor('abc', renderAbc);
     registerFor('map', renderMap);
     registerFor('timeline', renderTimeline);

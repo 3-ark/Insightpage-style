@@ -159,6 +159,8 @@ Module.prototype.require = function (id: string) {
         update() {
           this.updateCount++;
         }
+
+        hide() {}
       },
       Setting: MockSetting,
     };
@@ -282,11 +284,20 @@ void test('code block language helpers parse, normalize, format, and resolve def
   assert.equal(getPrimaryChartLanguage({ codeBlockLanguages: normalized }), 'graph');
   normalized.chart = [];
   assert.equal(getPrimaryChartLanguage({ codeBlockLanguages: normalized }), 'chart');
+
+  const { findDuplicateCodeBlockLanguages } = await import('../src/constants/settingsConstants');
+  const withDupes = cloneDefaultCodeBlockLanguages();
+  withDupes.plot.push('chart', 'MAP');
+  withDupes.map.push('map');
+  assert.deepEqual(findDuplicateCodeBlockLanguages(cloneDefaultCodeBlockLanguages()), []);
+  assert.deepEqual(findDuplicateCodeBlockLanguages(withDupes), [
+    { language: 'chart', keys: ['chart', 'plot'] },
+  ]);
 });
 
-void test('ChartSettingTab edits and resets code block languages without refreshing while typing', async () => {
+void test('ChartSettingTab edits and resets code block languages with debounce, warning, and null guard', async () => {
   const { ChartSettingTab } = await import('../src/ui/settingsTab');
-  const { DEFAULT_CODE_BLOCK_LANGUAGES, cloneDefaultCodeBlockLanguages } = await import(
+  const { DEFAULT_CODE_BLOCK_LANGUAGES } = await import(
     '../src/constants/settingsConstants'
   );
 
@@ -296,7 +307,7 @@ void test('ChartSettingTab edits and resets code block languages without refresh
       contextMenu: true,
       themeable: false,
       colors: ['#ff0000'],
-      codeBlockLanguages: cloneDefaultCodeBlockLanguages(),
+      // Intentionally omit codeBlockLanguages to verify null-safe initialization on write
     },
     saveSettings: async () => {
       saveCount++;
@@ -311,6 +322,12 @@ void test('ChartSettingTab edits and resets code block languages without refresh
   assert.ok(langGroup && 'items' in langGroup && langGroup.items, 'Should define Code block languages group');
   assert.equal(langGroup.items.length, 5, 'Should define all 5 code block language categories');
 
+  assert.ok('desc' in langGroup && langGroup.desc, 'Should define group description');
+  const descFrag = langGroup.desc as DocumentFragment;
+  const warningEl = descFrag.querySelector('.insightpage-settings-warning') as HTMLElement | null;
+  assert.ok(warningEl, 'Should render a duplicate warning element');
+  assert.equal(warningEl.hidden, true, 'Warning should be hidden when there are no duplicates');
+
   const plotItem = langGroup.items.find((item) => 'id' in item && item.id === 'code-block-language-plot');
   assert.ok(plotItem && 'render' in plotItem && plotItem.render, 'Should define Observable Plot setting item');
 
@@ -321,20 +338,38 @@ void test('ChartSettingTab edits and resets code block languages without refresh
   assert.ok(input, 'Should render a text input');
   assert.equal(input.value, 'plot, observable, observableplot');
 
-  input.value = 'my-plot, obs, MY-PLOT';
+  // Typing rapidly triggers duplicate warning immediately and debounces saves into one call
+  input.value = 'my-plot, chart';
   input.dispatchEvent(new dom.window.Event('input'));
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  input.value = 'my-plot, obs, MY-PLOT, chart';
+  input.dispatchEvent(new dom.window.Event('input'));
 
-  assert.deepEqual(mockPlugin.settings.codeBlockLanguages.plot, ['my-plot', 'obs']);
-  assert.equal(saveCount, 1);
+  assert.deepEqual(mockPlugin.settings.codeBlockLanguages.plot, ['my-plot', 'obs', 'chart']);
+  assert.equal(warningEl.hidden, false, 'Warning should show duplicate "chart"');
+  assert.ok(warningEl.textContent?.includes('"chart"'), 'Warning should name the duplicate language');
+  assert.equal(saveCount, 0, 'Save should be debounced while typing');
   assert.equal((tab as any).updateCount, 0, 'Typing in language input should not refresh tab');
 
+  await new Promise((resolve) => setTimeout(resolve, 320));
+  assert.equal(saveCount, 1, 'Debounced edits should coalesce into a single save');
+
+  // Pending save flushes immediately when tab hides
+  input.value = 'my-plot, obs';
+  input.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(warningEl.hidden, true, 'Warning should hide once duplicate is removed');
+  assert.equal(saveCount, 1);
+  tab.hide();
+  assert.equal(saveCount, 2, 'hide() should flush pending debounced save');
+
+  // Reset cancels pending debounced save and restores defaults immediately
+  input.value = 'temporary';
+  input.dispatchEvent(new dom.window.Event('input'));
   const resetBtn = setting.controlEl.querySelector('.extra-setting-button');
   assert.ok(resetBtn, 'Should render a reset button');
   resetBtn.dispatchEvent(new dom.window.Event('click'));
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 320));
 
   assert.deepEqual(mockPlugin.settings.codeBlockLanguages.plot, DEFAULT_CODE_BLOCK_LANGUAGES.plot);
-  assert.equal(saveCount, 2);
+  assert.equal(saveCount, 3, 'Reset should cancel pending debounced save and save once');
   assert.equal((tab as any).updateCount, 1, 'Resetting language input should refresh tab');
 });

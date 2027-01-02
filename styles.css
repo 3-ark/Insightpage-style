@@ -20,10 +20,7 @@ div.chart-error pre > code {
 }
 
 /* Observable Plot Figure, Title, Subtitle, Caption & Tooltip Styling */
-.block-language-chart figure,
-.block-language-plot figure,
-.block-language-observable figure,
-.block-language-js-chart figure,
+.insightpage-plot-block figure,
 figure[class*="plot"] {
   margin: 0.5rem 0;
   padding: 0;
@@ -33,10 +30,7 @@ figure[class*="plot"] {
   font-family: var(--font-interface, var(--default-font, sans-serif));
 }
 
-.block-language-chart figure h2,
-.block-language-plot figure h2,
-.block-language-observable figure h2,
-.block-language-js-chart figure h2,
+.insightpage-plot-block figure h2,
 figure[class*="plot"] h2 {
   font-size: 1rem;
   font-weight: 600;
@@ -48,10 +42,7 @@ figure[class*="plot"] h2 {
   letter-spacing: -0.01em;
 }
 
-.block-language-chart figure h3,
-.block-language-plot figure h3,
-.block-language-observable figure h3,
-.block-language-js-chart figure h3,
+.insightpage-plot-block figure h3,
 figure[class*="plot"] h3 {
   font-size: 0.8125rem;
   font-weight: 400;
@@ -62,10 +53,7 @@ figure[class*="plot"] h3 {
   border-bottom: none;
 }
 
-.block-language-chart figure figcaption,
-.block-language-plot figure figcaption,
-.block-language-observable figure figcaption,
-.block-language-js-chart figure figcaption,
+.insightpage-plot-block figure figcaption,
 figure[class*="plot"] figcaption {
   font-size: 0.775rem;
   font-weight: 400;
@@ -75,10 +63,7 @@ figure[class*="plot"] figcaption {
   padding: 0;
 }
 
-.block-language-chart svg,
-.block-language-plot svg,
-.block-language-observable svg,
-.block-language-js-chart svg,
+.insightpage-plot-block svg,
 svg[class*="plot"] {
   --plot-background: var(--background-primary, #ffffff);
 }
@@ -115,9 +100,13 @@ div.chart-plot-tooltip {
   opacity: 1;
 }
 
-.print .block-language-chart {
+.print .insightpage-chart-block {
   /* Hardcoded with for printed Charts, see #41 */
   width: 500px;
+}
+
+.insightpage-settings-warning {
+  color: var(--text-warning);
 }
 
 
