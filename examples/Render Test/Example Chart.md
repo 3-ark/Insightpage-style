@@ -1,6 +1,6 @@
 ---
 source: ""
-description: Interactive examples and guidelines for Chart.js and Observable Plot data visualizations in InsightPage.
+description: Interactive examples and reference for the InsightPage chart DSL and Observable Plot.
 title: Example Chart
 tags:
   - example
@@ -14,13 +14,13 @@ pinned: false
 
 # Example Chart
 
-InsightPage supports rich interactive charts and data visualizations using **Chart.js-style YAML syntaxes** (`chart`) and **Observable Plot** (`plot` / `observableplot`).
+InsightPage supports rich interactive charts using its YAML `chart` DSL, and custom JavaScript visualizations using **Observable Plot** (`plot` / `observableplot`).
 
 ---
 
-## Chart.js Style YAML Charts
+## YAML Chart DSL
 
-Render interactive charts using unified YAML configurations across **Bar**, **Line**, **Scatter**, **Pie / Donut / PolarArea**, **Radar**, and **Sankey** charts.
+Render interactive charts using YAML configurations for **Bar**, **Line**, **Scatter**, **Pie / Doughnut**, **Radar**, **Polar Area**, and **Sankey** charts. Chart type names are case-insensitive.
 
 ### Unified Chart Configuration Reference
 
@@ -28,25 +28,23 @@ All Chart DSL charts share a consistent set of configuration keys:
 
 | Category | Options & Syntax | Description | Supported Chart Types |
 | --- | --- | --- | --- |
-| **Chart Types** | `type: bar` \| `line` \| `pie` \| `donut` (`doughnut`) \| `polararea` \| `radar` \| `sankey` \| `scatter` (`point`, `scatterplot`) | Specify the visualization type to render. | All Chart Types |
-| **Data Sourcing** | `id: table-id` / `table: "#table-id"` <br> `data: path/to/file.csv` <br> `source:` / `file:` / `dataset:` | Bind directly to markdown tables (with or without `#` / `^` prefixes) or external CSV / TSV / JSON data files. | All Chart Types |
-| **Mark Lines** | `markLines:` / `markLine:` / `marks:` <br> `- { y: 80, label: "Target", style: dashed, color: "#10b981", strokeWidth: 1.5 }` <br> `- { x: 50, label: "Threshold", style: dotted }` <br> `- { x: "Q3", label: "Milestone" }` | Add horizontal (`y:`) or vertical (`x:`) reference threshold lines with labels and custom styling (`solid`, `dashed`, `dotted`). Supports both numeric and categorical coordinates. | Bar, Line, Scatter |
-| **Scales & Log Scales** | `xScale: log` / `yScale: log` <br> `xLog: true` / `yLog: true` <br> `scales: { x: { type: log }, y: { type: log } }` | Switch axis scale to logarithmic. Automatically suppresses 0-baseline collision on log scales. | Bar, Line, Scatter |
-| **Domain & Min/Max** | `xMin: 0` / `xMax: 100` <br> `yMin: 0` / `yMax: 500` <br> `xDomain: [0, 50]` / `yDomain: [100, 1000]` | Pin explicit bounds and intervals for X or Y axes. | Bar, Line, Scatter |
-| **Axis Inversion & Visibility** | `xReverse: true` / `yReverse: true` <br> `xDisplay: false` / `yDisplay: false` | Invert axis direction (e.g. rankings, depth) or toggle axis visibility for clean sparklines. | Bar, Line, Scatter |
-| **Zero Baseline** | `beginAtZero: true` | Ensure linear quantitative axes start at 0, preventing truncated baselines. | Bar, Line, Scatter |
-| **Grid Controls** | `grid: false` <br> `xGrid: true` / `yGrid: false` | Granularly enable or disable grid lines globally or independently per axis. | Bar, Line, Scatter |
-| **Area Shading & Fill Opacity** | `area: true` / `fill: true` <br> `fillOpacity: 0.35` / `transparency: 0.2` | Turn line charts into shaded area charts with customizable fill opacity. | Line |
-| **Data Values & Filtering** | `showLabels: true` / `dataLabels: true` <br> `labelFilter: ["Target", "Peak"]` <br> `fontSize: 11` | Display direct numeric values, with support for selective label filtering and custom text size. | Bar, Line, Scatter |
-| **Colors & Fills** | `color:` / `fill: "#3b82f6"` <br> `colors: [...]` / `palette: [...]` <br> `colorScheme:` / `scheme: "tableau10"` / `"accent"` / `"set2"` / `"turbo"` | Customize palette with hex colors, array lists, or standard D3 categorical schemes. | All Chart Types |
-| **Legend** | `legend: true` / `legend: false` | Toggle legend display (automatically defaults based on series count or categorical/continuous color channel). | All Chart Types |
-| **Title, Subtitle & Caption** | `title: "Chart Title"` <br> `subtitle: "Additional context"` <br> `caption: "Figure 1. Source reference"` | Add informative chart titles, subtitles, and explanatory captions. | All Chart Types |
-| **Container Width** | `width: 80%` / `width: 600px` / `width: 500` | Sets maximum container width for responsive presentation. | All Chart Types |
-| **Scatter Trendlines** | `trending: true` <br> `trendline: { stroke: "#6366f1", strokeWidth: 2, strokeDasharray: "4,4", grouped: true }` | Add linear regression trendlines. Supports log-space regression on logarithmic axes, custom styles, and per-series grouping (`grouped: true` / `bySeries: true`). | Scatter |
-| **Scatter Fill & Bubble Size** | `fill: <column>` / `color: <column>` <br> `r: <column|number>` / `size: <column|number>` <br> `colorScale: log` / `colorLog: true` | Map columns to point fill colors (continuous ramp or discrete swatches) and bubble radii for 4D scatter bubble charts. | Scatter |
-| **Sankey Links & Flows** | `links:` / `flows:` / `series: [{ data: [...] }]` <br> Tuple: `[source, value, target]` or `[source, target, value]` <br> Object: `{ source, target, value }` | Configure multi-stage flow networks. Nodes are automatically derived or defined via `nodes: [{ name }]`. Supports custom node/link colors via `colorFrom:`, `colorTo:`, `colors:`, `colorMode:`, and custom vertical ordering via `priority:`. | Sankey |
-| **Schema Mappings** | `schemas:` / `schema:` / `mapping:` <br> `{ x, y, labels, series, fill, r }` | Map specific table or dataset columns to chart visual dimensions. | All Chart Types |
-| **Adaptive Axis Ticks** | `ticks: 6` / `x: { ticks: 8, tickRotate: -45 }` <br> `y: { ticks: 5, tickFormat: "~s" }` <br> `tickRotate: -30` / `tickSpacing: 40` | Automatically adapts tick density, stepping, and rotation to prevent label overlapping on dense or narrow axes. Supports explicit tick counts, custom rotation, spacing, and formatting. | Bar, Line, Scatter |
+| **Chart Types** | `bar`, `line`, `scatter` (`point`, `points`, `scatterplot`), `pie`, `doughnut` (`donut`), `radar`, `polararea` (`polar_area`), `sankey` | Specify the visualization type. Names are case-insensitive. | All Chart Types |
+| **Data** | `labels:` and `series:` <br> `data: path/to/file.csv` <br> `id: table-id` with optional `file: path/to/note.md` | Use inline series, a vault CSV/TSV/JSON file, or a Markdown table in this or another note. Sankey flows are inline. Table block IDs may include `#` or `^`. | Inline: all types; table/file: bar, line, scatter, pie, doughnut, radar, polar area |
+| **Table / File Layout** | `layout: columns` / `layout: rows` <br> `select: [Series A, Series B]` | Set how table rows/columns become labels and series; optionally select series. | Bar, Line, Pie, Doughnut, Radar, Polar Area |
+| **Titles & Width** | `title:` / `chartTitle:` <br> `subtitle:` / `caption:` <br> `width: 80%` / `width: 600px` | Set chart heading text, caption, and width. | All Chart Types |
+| **Legend** | `legend: false` | Hide the legend; it is shown by default where applicable. | All Chart Types |
+| **Axes** | `xTitle:` / `yTitle:` <br> `x: { label, domain, reverse, display }` <br> `xMin:` + `xMax:` / `yMin:` + `yMax:` | Set axis labels, bounds, direction, and visibility. The `y` axis accepts the same nested settings. Bar/line charts also support grid settings. | Bar, Line, Scatter |
+| **Log Scales** | `xLog: true` / `yLog: true` <br> `xScale: log` / `yScale: log` <br> `scales: { x: { type: log } }` | Use logarithmic axes; axis `type: log` is also supported. | Bar, Line, Scatter |
+| **Ticks & Grid** | `xTicks: 6` / `ticks: 6` <br> `x: { ticks: [...] }` <br> `grid: false` | Set X-axis tick count/values; tick density is otherwise chosen based on width. Toggle grid globally or under `x` / `y` on bar/line charts; scatter always renders grid marks. | Bar, Line, Scatter |
+| **Mark Lines** | `markLines:` / `markLine:` <br> `- { y: 80, label: Target, style: dashed }` <br> `- { axis: x, value: 50, color: "#10b981" }` | Add horizontal or vertical reference lines. Supports numeric or categorical positions and `label`, `color`/`stroke`, `style`, `strokeDasharray`, and `strokeWidth`. | Bar, Line, Scatter |
+| **Bar Layout** | `indexAxis: y` <br> `stacked: true` | Use horizontal bars or share the category axis across multiple series. Without stacking, multiple series are rendered in separate category facets. | Bar |
+| **Line Options** | `fill: true` / `area: true` <br> `fillOpacity: 0.3` <br> `tension: true` <br> `pointRadius: 2` / `points: false` | Shade under lines, adjust curve and point size, or hide visible points. Dense lines hide points by default while retaining tooltips. | Line |
+| **Trendline** | `trendline: true` / `trending: true` <br> `trendline: { stroke, strokeWidth, strokeDasharray, ci, fill }` | Add a linear trend line with optional style and confidence interval. | Line, Scatter |
+| **Value / Text Labels** | `showLabels: true` / `dataLabels: true` <br> `labelFilter: [A, B]` <br> `fontSize: 11` | Show numeric labels for bars/lines, optionally filtered by category or series. Scatter labels use a text column and can be filtered by label. | Bar, Line, Scatter |
+| **Scatter Columns** | `x: Column` / `y: Column` or `xField:` / `yField:` <br> `fill: Column` / `color: Column` <br> `text: Column` / `label: Column` <br> `r:` / `radius:` / `size:` column | Map table columns to coordinates, fill, text labels, or point radius. Inline scatter data also accepts `[x, y]` pairs and `{x, y}` objects. | Scatter |
+| **Scatter Color & Point Style** | `colorScale: log` / `colorType: linear` <br> `colorScheme:` / `colorDomain:` / `colorLog: true` <br> `radius: 6` / `stroke:` / `transparency:` | Configure a numeric fill scale or point appearance. Categorical fill uses the plugin palette. | Scatter |
+| **Radar / Polar Area** | `rMax: 100` | Set a radial maximum for radar and polar-area charts. Pie and doughnut show one slice per data point. | Radar, Polar Area |
+| **Sankey Flows** | `series: [{ data: [...] }]` <br> `[source, target, value]` or `[source, value, target]` <br> `{ from, to, flow }` | Define links; object links also accept `source`, `target`, and `value`. `labels` can declare nodes. `priority`, `colorFrom`, and `colorTo` control node order and colors. | Sankey |
 
 ---
 
@@ -74,7 +72,7 @@ markLines:
 width: 80%
 ```
 
-### 2. Line Chart Example (with Mark Lines, Log Scale & Custom Palette)
+### 2. Line Chart Example (with Mark Lines & Log Scale)
 
 ```chart
 type: line
@@ -83,7 +81,6 @@ y: "Revenue ($K)"
 yScale: log
 showLabels: true
 labels: ["Q1", "Q2", "Q3", "Q4"]
-colorScheme: "tableau10"
 series:
   - title: "2024 Revenue"
     data: [120, 190, 300, 500]
@@ -125,7 +122,6 @@ width: 550px
 ```chart
 type: pie
 labels: ["Markdown Notes", "Web Clips", "PDF Extracts", "Code Snippets"]
-colorScheme: "tableau10"
 series:
   - title: "Category Share"
     data: [45, 25, 18, 12]
@@ -136,7 +132,6 @@ width: 320px
 ```chart
 type: donut
 labels: ["Markdown Notes", "Web Clips", "PDF Extracts", "Code Snippets"]
-colorScheme: "set2"
 series:
   - title: "Category Share"
     data: [45, 25, 18, 12]
@@ -147,7 +142,6 @@ width: 320px
 ```chart
 type: polararea
 labels: ["Research", "Engineering", "Design", "Testing", "Documentation"]
-colorScheme: "accent"
 series:
   - title: "Hours Allocated"
     data: [40, 55, 30, 25, 20]

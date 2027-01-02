@@ -101,28 +101,51 @@ Charts are useful on their own or as part of a larger note: combine multiple cha
 
 #### YAML Chart DSL (`chart`)
 
-Choose a chart type such as `bar`, `line`, `scatter`, `pie`, `doughnut`, `polararea`, `radar`, or `sankey`. Chart options depend on the selected type; the examples below show common patterns.
+Supported chart types are `bar`, `line`, `scatter` (also `point`, `points`, or `scatterplot`), `pie`, `doughnut` (also `donut`), `radar`, `polararea` (also `polar_area`), and `sankey`. Type names are case-insensitive.
 
-Chart data can come from inline `series`, a Markdown table in the note, or a separate data file in your vault. For a table, set `id` to its block ID. For an external file, set `data` to its vault-relative path. CSV, TSV, and JSON files are supported, so you can keep a dataset separate from the note and point the chart DSL at it directly.
+Use inline `labels` and `series` for most charts. Bar, line, pie, doughnut, radar, and polar-area charts can read a Markdown table by its block `id` or a CSV, TSV, or JSON file by its vault-relative `data` path. For tables, `file` can identify a different note; `layout: rows` transposes the table, and `select` can limit the series. Scatter charts also accept table/file columns or inline coordinate pairs. Sankey flows are supplied inline as `series`.
 
-##### Shared / Universal DSL Configurations
+##### Shared Chart DSL Options
 
-The chart DSL uses shared configuration keys across chart types. Some settings are specific to particular types, as shown in the **Supported In** column.
+These are options implemented by the `chart` DSL. `plot` blocks are JavaScript and use Observable Plot's own API instead.
 
-| Option | Type | Supported In | Description |
-|---|---|---|---|
-| `title` / `chartTitle` | string | All charts | Main title displayed above chart. |
-| `subtitle` | string | All charts | Subtitle displayed below title. |
-| `caption` | string | All charts | Caption or footnote displayed below chart. |
-| `legend` | boolean | All charts | Toggle legend display (`true` or `false`). |
-| `markLines` / `markLine` | array / object | `bar`, `line`, `scatter` | Reference threshold lines with labels and custom styling. |
-| `xLog` / `yLog` / `xScale: 'log'` / `yScale: 'log'` | boolean / string | `bar`, `line`, `scatter` | Logarithmic scale on X or Y axis. |
-| `fill` | boolean / string | `line`, `scatter`, `bar` | Toggle area fill (`true`), or specify custom fill series/color. |
-| `transparency` / `fillOpacity` | number (0-1) | All charts | Control fill opacity / transparency. |
-| `showLabels` / `dataLabels` / `labelFilter` | boolean / array / string | `bar`, `line`, `scatter` | Show numeric/text data labels above bars/points, or filter specific items. |
-| `xTitle` / `yTitle` (or `x.label`, `y.label`) | string | `bar`, `line`, `scatter` | Axis label text. |
-| `xMin` / `xMax`, `yMin` / `yMax` | number | `bar`, `line`, `scatter` | Axis bounds/domains. |
-| `beginAtZero` | boolean | `bar`, `line`, `radar` | Whether numeric scale begins at zero (default: `true` for linear). |
+| Option | Supported In | Description |
+|---|---|---|
+| `title` / `chartTitle`, `subtitle`, `caption` | All chart types | Display a title, subtitle, and/or caption. |
+| `width` | All chart types | Chart width, such as `80%` or `600px`. |
+| `legend` | Chart types with a legend | Show or hide the legend (`false` hides it). |
+| `labels`, `series` | All chart types | Category labels and series values. Scatter also accepts coordinate-pair data. |
+| `data: path/to/file.csv` | Bar, line, pie, doughnut, radar, polararea, scatter | Load a vault-relative CSV, TSV, or JSON data file. For a Markdown table, use `id`; optionally pair it with `file: path/to/note.md`. Sankey flows are inline. |
+| `layout: columns` / `layout: rows`, `select` | Bar, line, pie, doughnut, radar, polararea table/file data | Choose table orientation and optionally select series. |
+| `markLine` / `markLines` | Bar, line, scatter | Add one or more reference rules. A rule can use `x` or `y` (or `axis` with `value`), plus `label`, `color`/`stroke`, `style` (`solid`, `dashed`, `dotted`), `strokeDasharray`, and `strokeWidth`/`width`. `markline`, `marklines`, `marks`, and `options.markLine(s)` are accepted aliases. |
+| `xTitle` / `yTitle`; `x` / `y` axis settings | Bar, line, scatter | Set axis labels, domains, reverse direction, and visibility. `x`/`y` settings accept `label`, `domain`, `reverse`, and `display`/`visible`; bar/line also support `grid` here and under `scales.x` / `scales.y`. |
+| `xMin` + `xMax`, `yMin` + `yMax` | Bar, line, scatter | Set both ends of an axis domain. A `domain: [min, max]` can instead be set on the corresponding axis. |
+| `xLog` / `yLog`, `xScale: log` / `yScale: log` | Bar, line, scatter | Use a logarithmic axis. `x.type: log` / `y.type: log` and `scales.x.type` / `scales.y.type` are also supported. |
+| `xTicks`, `ticks`, `x.ticks`, `scales.x.ticks` | Bar, line, scatter | Set X-axis ticks; otherwise the renderer chooses a tick count based on chart width. |
+| `xDisplay` / `yDisplay`, `xReverse` / `yReverse`, `grid` | Bar, line, scatter | Hide or reverse an axis. `grid` toggles grid lines for bar/line charts; scatter charts always render grid marks. |
+| `beginAtZero` | Bar, line, scatter, radar | Control whether the value scale includes zero. Bar/line default to zero on linear Y scales; scatter defaults to no zero baseline. |
+
+##### Bar and Line Options
+
+- `indexAxis: y` renders horizontal bars. `stacked: true` uses the shared category axis for multiple bar series; otherwise multiple series are rendered in separate category facets.
+- `fill: true` (or `filled: true` / `area: true`) shades a line chart; `fillOpacity`, `transparency`, or `opacity` sets fill opacity from 0 to 1.
+- `tension: true` uses a curved line. `pointRadius`, `radius`, or `r` sets line-chart point size; `points: false` or `dots: false` hides visible points. Dense lines hide points by default, but still retain tooltips.
+- `textColor` sets chart text color for bar and line charts.
+- `trendline: true` (also `trending` or `trend`) adds a linear trend line. An object can set `stroke`, `strokeWidth`, `strokeDasharray`, `ci`, and `fill`.
+- `showLabels`, `dataLabels`, `labelFilter`, `pointLabels`, or `labelsConfig` can show value labels. Use `true`, a list, or a comma-separated string to filter by category or series; `fontSize` sets label size.
+
+##### Scatter Options
+
+- Inline `series` data can use `[x, y]` pairs or `{x, y}` objects. `data` can also be an array of pairs/objects; table rows can be selected with `id`/file or supplied as tabular data.
+- For table rows, `x` and `y` (or `xField` and `yField`) select columns. `fill` or `color` selects a color column; `text` or `label` selects a text-label column; `r`, `radius`, or `size` can select a radius column. `category` and `group` are alternatives for the grouping/color column.
+- Numeric fill columns use a continuous color scale. Configure it with `colorScale`/`colorType`, `colorScheme`, `colorDomain`, or `colorLog`; categorical fills use the plugin palette. `r` or `radius` can also be a number for one point size. `stroke`, `strokeWidth`, `transparency`, `fontSize`, and `dy` tune point/label appearance.
+- `labels`, `showLabels`, or `labelFilter` can show table text labels, all labels (`true`), none (`false`), or selected labels (array or comma-separated string). `trendline`/`trending` accepts the same options as line charts.
+
+##### Pie, Radar, Polar Area, and Sankey
+
+- `pie` and `doughnut`/`donut` render one slice per data point. `legend: false` hides the legend.
+- `radar` and `polararea`/`polar_area` use `labels` as their axes/categories; `rMax` can set the radial maximum.
+- Sankey `series` data accepts `[source, target, value]`, `[source, value, target]`, or objects with `from`/`source`, `to`/`target`, and `flow`/`value`. `labels` can declare nodes. `priority` controls vertical ordering within a layer; `colorFrom` and `colorTo` map node names to colors for nodes and links.
 
 ##### Chart DSL with an external CSV
 
